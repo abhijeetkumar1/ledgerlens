@@ -1,0 +1,17 @@
+__pycache__/
+*.py[oc]
+build/
+dist/
+*.egg-info
+.venv
+.pytest_cache/
+.ruff_cache/
+
+# secrets and local data (regenerable with `ledgerlens ingest`)
+.env
+.cache/
+data/*
+!data/.gitkeep
+
+CLAUDE.md
+.DS_Store
