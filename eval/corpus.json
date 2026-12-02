@@ -1,0 +1,95 @@
+{
+ "description": "The 10 filings rag-mastery Phase 4/5 evaluated on. The golden sets refer to exactly these.",
+ "filings": [
+  {
+   "ticker": "AAPL",
+   "fiscal_year": 2025,
+   "accession": "0000320193-25-000079",
+   "filing_date": "2025-10-31",
+   "period_end": "2025-09-27",
+   "primary_doc": "aapl-20250927.htm",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm"
+  },
+  {
+   "ticker": "AAPL",
+   "fiscal_year": 2024,
+   "accession": "0000320193-24-000123",
+   "filing_date": "2024-11-01",
+   "period_end": "2024-09-28",
+   "primary_doc": "aapl-20240928.htm",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm"
+  },
+  {
+   "ticker": "MSFT",
+   "fiscal_year": 2026,
+   "accession": "0001193125-26-323660",
+   "filing_date": "2026-07-29",
+   "period_end": "2026-06-30",
+   "primary_doc": "msft-20260630.htm",
+   "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/msft-20260630.htm"
+  },
+  {
+   "ticker": "MSFT",
+   "fiscal_year": 2025,
+   "accession": "0000950170-25-100235",
+   "filing_date": "2025-07-30",
+   "period_end": "2025-06-30",
+   "primary_doc": "msft-20250630.htm",
+   "url": "https://www.sec.gov/Archives/edgar/data/789019/000095017025100235/msft-20250630.htm"
+  },
+  {
+   "ticker": "NVDA",
+   "fiscal_year": 2026,
+   "accession": "0001045810-26-000021",
+   "filing_date": "2026-02-25",
+   "period_end": "2026-01-25",
+   "primary_doc": "nvda-20260125.htm",
+   "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm"
+  },
+  {
+   "ticker": "NVDA",
+   "fiscal_year": 2025,
+   "accession": "0001045810-25-000023",
+   "filing_date": "2025-02-26",
+   "period_end": "2025-01-26",
+   "primary_doc": "nvda-20250126.htm",
+   "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000023/nvda-20250126.htm"
+  },
+  {
+   "ticker": "TSLA",
+   "fiscal_year": 2025,
+   "accession": "0001628280-26-003952",
+   "filing_date": "2026-01-29",
+   "period_end": "2025-12-31",
+   "primary_doc": "tsla-20251231.htm",
+   "url": "https://www.sec.gov/Archives/edgar/data/1318605/000162828026003952/tsla-20251231.htm"
+  },
+  {
+   "ticker": "TSLA",
+   "fiscal_year": 2024,
+   "accession": "0001628280-25-003063",
+   "filing_date": "2025-01-30",
+   "period_end": "2024-12-31",
+   "primary_doc": "tsla-20241231.htm",
+   "url": "https://www.sec.gov/Archives/edgar/data/1318605/000162828025003063/tsla-20241231.htm"
+  },
+  {
+   "ticker": "AMZN",
+   "fiscal_year": 2025,
+   "accession": "0001018724-26-000004",
+   "filing_date": "2026-02-06",
+   "period_end": "2025-12-31",
+   "primary_doc": "amzn-20251231.htm",
+   "url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000004/amzn-20251231.htm"
+  },
+  {
+   "ticker": "AMZN",
+   "fiscal_year": 2024,
+   "accession": "0001018724-25-000004",
+   "filing_date": "2025-02-07",
+   "period_end": "2024-12-31",
+   "primary_doc": "amzn-20241231.htm",
+   "url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872425000004/amzn-20241231.htm"
+  }
+ ]
+}

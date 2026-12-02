@@ -1,0 +1,68 @@
+{
+ "source": "rag-mastery phase5_advanced_indexing/results/retrieval_dev.json (2026-10-01)",
+ "split": "dev",
+ "k": 6,
+ "embed_model": "text-embedding-3-small",
+ "rerank_model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+ "results": {
+  "structctx350|rrf": {
+   "hit": 0.8888888888888888,
+   "recall": 0.732690149356816,
+   "mrr": 0.6345679012345679,
+   "ndcg": 0.6198818729953113,
+   "tokens": 1696.4444444444443,
+   "coverage": 5
+  },
+  "structctx350|rerank": {
+   "hit": 0.8333333333333334,
+   "recall": 0.6745445912112579,
+   "mrr": 0.600925925925926,
+   "ndcg": 0.5695171320191643,
+   "tokens": 1690.9259259259259,
+   "coverage": 4
+  },
+  "parent-child|rrf": {
+   "hit": 0.8703703703703703,
+   "recall": 0.7373413623413624,
+   "mrr": 0.6787037037037037,
+   "ndcg": 0.6498391310226291,
+   "tokens": 3361.574074074074,
+   "coverage": 5
+  },
+  "parent-child|rerank": {
+   "hit": 0.8888888888888888,
+   "recall": 0.7902853319519986,
+   "mrr": 0.7327160493827161,
+   "ndcg": 0.6977655886684123,
+   "tokens": 3471.6111111111113,
+   "coverage": 3
+  },
+  "parent-child@3|rrf": {
+   "hit": 0.7777777777777778,
+   "recall": 0.6542454459121125,
+   "mrr": 0.6604938271604938,
+   "ndcg": 0.616548028363462,
+   "tokens": 1708.8148148148148,
+   "coverage": 4
+  },
+  "parent-child@3|rerank": {
+   "hit": 0.8333333333333334,
+   "recall": 0.7223625140291807,
+   "mrr": 0.7222222222222222,
+   "ndcg": 0.6732769234885103,
+   "tokens": 1816.8148148148148,
+   "coverage": 3
+  }
+ },
+ "note": "structctx350|rrf differs from rag-mastery's stored row: that row came from one Chroma HNSW build whose approximate search dropped two relevant MSFT chunks (dense ranks 22, 30) from the top 50 for dev_cmp_001. 4 of 12 rebuilds from identical vectors reproduce it; the other 8, rag-mastery's current store and exact search give this row. Replaced by the exact-search values (2026-12-02); the other 5 rows match exactly.",
+ "rag_mastery_original": {
+  "structctx350|rrf": {
+   "hit": 0.8888888888888888,
+   "recall": 0.7265173098506431,
+   "mrr": 0.6345679012345679,
+   "ndcg": 0.6165199879483233,
+   "tokens": 1697.4444444444443,
+   "coverage": 4
+  }
+ }
+}

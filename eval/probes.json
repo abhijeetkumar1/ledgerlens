@@ -1,0 +1,74 @@
+[
+ {
+  "query": "Vision Pro",
+  "kind": "keyword",
+  "prefix": "AAPL_",
+  "pattern": "vision pro"
+ },
+ {
+  "query": "Cybertruck",
+  "kind": "keyword",
+  "prefix": "TSLA_",
+  "pattern": "cybertruck"
+ },
+ {
+  "query": "H20 export license",
+  "kind": "keyword",
+  "prefix": "NVDA_",
+  "pattern": "\\bh20\\b"
+ },
+ {
+  "query": "Activision Blizzard acquisition",
+  "kind": "keyword",
+  "prefix": "MSFT_",
+  "pattern": "activision"
+ },
+ {
+  "query": "Can the company lose key people?",
+  "kind": "semantic",
+  "prefix": "",
+  "pattern": "key (employees|personnel)"
+ },
+ {
+  "query": "Is Tesla too reliant on its CEO?",
+  "kind": "semantic",
+  "prefix": "TSLA_",
+  "pattern": "highly dependent on the services of elon musk"
+ },
+ {
+  "query": "How big is Amazon's workforce?",
+  "kind": "semantic",
+  "prefix": "AMZN_FY2025",
+  "pattern": "full-time and part-time employees"
+ },
+ {
+  "query": "Which NVIDIA products drove most data center sales?",
+  "kind": "semantic",
+  "prefix": "NVDA_FY2026",
+  "pattern": "majority of our data center revenue"
+ },
+ {
+  "query": "What was Apple's total net sales in fiscal 2025?",
+  "kind": "numeric",
+  "prefix": "AAPL_FY2025",
+  "pattern": "total net sales \\| 416,161"
+ },
+ {
+  "query": "How much did Apple spend on share buybacks in fiscal 2025?",
+  "kind": "numeric",
+  "prefix": "AAPL_FY2025",
+  "pattern": "repurchased \\d+ million shares"
+ },
+ {
+  "query": "What was AWS operating income in 2025?",
+  "kind": "numeric",
+  "prefix": "AMZN_FY2025",
+  "pattern": "AWS[^\\n]*\\n?[^\\n]*operating income|operating income[^\\n]*\\n[^\\n]*AWS"
+ },
+ {
+  "query": "How much did Microsoft Cloud revenue grow in fiscal 2026?",
+  "kind": "numeric",
+  "prefix": "MSFT_FY2026",
+  "pattern": "microsoft cloud revenue increased"
+ }
+]

@@ -1,0 +1,182 @@
+{
+ "Which had higher total revenue in its most recent fiscal year, Apple or Microsoft?": {
+  "AAPL": {
+   "prefix": "AAPL_FY2025",
+   "pattern": "Total net sales \\| 416,161"
+  },
+  "MSFT": {
+   "prefix": "MSFT_FY2026",
+   "pattern": "Total revenue \\| 331,839"
+  }
+ },
+ "How did NVIDIA's revenue growth in its latest fiscal year compare with Microsoft's?": {
+  "NVDA": {
+   "prefix": "NVDA_FY2026",
+   "pattern": "up 65%"
+  },
+  "MSFT": {
+   "prefix": "MSFT_FY2026",
+   "pattern": "\\$50\\.1 billion or 18%"
+  }
+ },
+ "Which company earned more operating income in its latest fiscal year, Amazon or Apple?": {
+  "AAPL": {
+   "prefix": "AAPL_FY2025",
+   "pattern": "Operating income \\| 133,050"
+  },
+  "AMZN": {
+   "prefix": "AMZN_FY2025",
+   "pattern": "Operating income \\| 36,852 \\| 68,593 \\| 79,975"
+  }
+ },
+ "Compare the number of employees at NVIDIA and Apple at the end of their latest fiscal years.": {
+  "NVDA": {
+   "prefix": "NVDA_FY2026",
+   "pattern": "approximately 42,000 employees"
+  },
+  "AAPL": {
+   "prefix": "AAPL_FY2025",
+   "pattern": "approximately 166,000 full-time"
+  }
+ },
+ "Compare Tesla's and NVIDIA's overall gross margin in their latest fiscal years.": {
+  "TSLA": {
+   "prefix": "TSLA_FY2025",
+   "pattern": "Total gross margin \\| 18\\.0"
+  },
+  "NVDA": {
+   "prefix": "NVDA_FY2026",
+   "pattern": "Gross margin \\| 71\\.1"
+  }
+ },
+ "What were Apple's and Amazon's total net sales in their most recent fiscal years?": {
+  "AAPL": {
+   "prefix": "AAPL_FY2025",
+   "pattern": "Total net sales \\| 416,161"
+  },
+  "AMZN": {
+   "prefix": "AMZN_FY2025",
+   "pattern": "716,924"
+  }
+ },
+ "Which company had more total assets at its latest fiscal year-end, Microsoft or Apple?": {
+  "MSFT": {
+   "prefix": "MSFT_FY2026",
+   "pattern": "Total assets \\| 758,376"
+  },
+  "AAPL": {
+   "prefix": "AAPL_FY2025",
+   "pattern": "Total assets \\| 359,241"
+  }
+ },
+ "Compare Amazon's and Tesla's net income in their latest fiscal years.": {
+  "AMZN": {
+   "prefix": "AMZN_FY2025",
+   "pattern": "Net income \\| 30,425 \\| 59,248 \\| 77,670"
+  },
+  "TSLA": {
+   "prefix": "TSLA_FY2025",
+   "pattern": "Net income attributable to common stockholders \\| 3,794"
+  }
+ },
+ "Did NVIDIA or Microsoft spend more on research and development in their latest fiscal year?": {
+  "MSFT": {
+   "prefix": "MSFT_FY2026",
+   "pattern": "Research and development \\| 35,562"
+  },
+  "NVDA": {
+   "prefix": "NVDA_FY2026",
+   "pattern": "Research and development \\| 18,497"
+  }
+ },
+ "How did Apple's and Tesla's revenue growth compare in their latest fiscal years?": {
+  "AAPL": {
+   "prefix": "AAPL_FY2025",
+   "pattern": "Total net sales \\| 416,161 \\| 6"
+  },
+  "TSLA": {
+   "prefix": "TSLA_FY2025",
+   "pattern": "Total revenues \\| 94,827 \\| 97,690"
+  }
+ },
+ "Which company earned more net income in its latest fiscal year, Microsoft or NVIDIA?": {
+  "MSFT": {
+   "prefix": "MSFT_FY2026",
+   "pattern": "Net income \\| 133,749"
+  },
+  "NVDA": {
+   "prefix": "NVDA_FY2026",
+   "pattern": "Net income \\| 120,067"
+  }
+ },
+ "Compare the number of employees at Microsoft and Tesla at the end of their latest fiscal years.": {
+  "MSFT": {
+   "prefix": "MSFT_FY2026",
+   "pattern": "approximately 223,000 people"
+  },
+  "TSLA": {
+   "prefix": "TSLA_FY2025",
+   "pattern": "headcount worldwide was 134,785"
+  }
+ },
+ "Which company held more cash and cash equivalents at its latest fiscal year-end, Tesla or NVIDIA?": {
+  "TSLA": {
+   "prefix": "TSLA_FY2025",
+   "pattern": "Cash and cash equivalents \\| 16,513"
+  },
+  "NVDA": {
+   "prefix": "NVDA_FY2026",
+   "pattern": "Cash and cash equivalents \\| 10,605"
+  }
+ },
+ "How much did Apple and Tesla spend on research and development in their latest fiscal years?": {
+  "AAPL": {
+   "prefix": "AAPL_FY2025",
+   "pattern": "Research and development \\| 34,550"
+  },
+  "TSLA": {
+   "prefix": "TSLA_FY2025",
+   "pattern": "Research and development \\| 6,411"
+  }
+ },
+ "Which company had more total assets at its latest fiscal year-end, Amazon or NVIDIA?": {
+  "AMZN": {
+   "prefix": "AMZN_FY2025",
+   "pattern": "Total assets \\| 624,894 \\| 818,042"
+  },
+  "NVDA": {
+   "prefix": "NVDA_FY2026",
+   "pattern": "Total assets \\| 206,803"
+  }
+ },
+ "Which company held more cash and cash equivalents at its latest fiscal year-end, Apple or Amazon?": {
+  "AAPL": {
+   "prefix": "AAPL_FY2025",
+   "pattern": "Cash and cash equivalents \\| 35,934"
+  },
+  "AMZN": {
+   "prefix": "AMZN_FY2025",
+   "pattern": "Cash and cash equivalents \\| 78,779 \\| 86,810"
+  }
+ },
+ "Compare Apple's and NVIDIA's diluted earnings per share in their latest fiscal years.": {
+  "AAPL": {
+   "prefix": "AAPL_FY2025",
+   "pattern": "Diluted \\| 7\\.46"
+  },
+  "NVDA": {
+   "prefix": "NVDA_FY2026",
+   "pattern": "Diluted \\| 4\\.90"
+  }
+ },
+ "Which company had more total stockholders' equity at its latest fiscal year-end, Microsoft or Amazon?": {
+  "MSFT": {
+   "prefix": "MSFT_FY2026",
+   "pattern": "Total stockholders’ equity \\| 442,387"
+  },
+  "AMZN": {
+   "prefix": "AMZN_FY2025",
+   "pattern": "Total stockholders’ equity \\| 285,970 \\| 411,065"
+  }
+ }
+}

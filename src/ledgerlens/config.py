@@ -18,10 +18,12 @@ ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
 EMBED_PROVIDER = os.getenv("EMBED_PROVIDER", "hf").lower()
 EMBED_MODEL = os.getenv("EMBED_MODEL", "BAAI/bge-small-en-v1.5")
 RERANK_MODEL = os.getenv("RERANK_MODEL", "cross-encoder/ms-marco-MiniLM-L-6-v2")
+HF_TOKEN = os.getenv("HF_TOKEN") or None          # only for gated models / higher Hub rate limits
 
 QDRANT_URL = os.getenv("QDRANT_URL", "")          # empty = embedded local store under data/qdrant
 PHOENIX_ENDPOINT = os.getenv("PHOENIX_COLLECTOR_ENDPOINT", "http://localhost:6006")
 SEC_USER_AGENT = os.getenv("SEC_USER_AGENT", "")  # SEC requires "Name email"
 
 DATA_DIR = Path(os.getenv("LEDGERLENS_DATA_DIR", ROOT / "data"))
-CACHE_DIR = ROOT / ".cache"
+CACHE_DIR = Path(os.getenv("LEDGERLENS_CACHE_DIR", ROOT / ".cache"))
+EVAL_DIR = ROOT / "eval"
