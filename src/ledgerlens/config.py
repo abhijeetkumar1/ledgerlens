@@ -7,12 +7,18 @@ from dotenv import load_dotenv
 ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(ROOT / ".env")
 
-# Chat provider is pluggable: openai | anthropic | stub (stub = no LLM calls; rule plan + extractive answer)
+# Chat provider: openai | stub (stub = no LLM calls; rule-based plan + extractive answer)
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "openai").lower()
-CHAT_MODEL = os.getenv("CHAT_MODEL", "")
-JUDGE_MODEL = os.getenv("JUDGE_MODEL", "")
+CHAT_MODEL = os.getenv("CHAT_MODEL") or "gpt-4o-mini"  # writes the answer
+# Routes and decomposes the question (prompt v3 was developed on gpt-4o-mini; its outputs are cached for the eval)
+PLANNER_MODEL = os.getenv("PLANNER_MODEL") or "gpt-4o-mini"
+# The judge grades CHAT_MODEL's answers: a different (stronger) model, since a model grading itself is biased
+JUDGE_MODEL = os.getenv("JUDGE_MODEL") or "gpt-5.4-mini"
+# Reasoning models (gpt-5*) only: low/medium/high, empty = the model's default. The answer is latency-bound.
+CHAT_REASONING_EFFORT = os.getenv("CHAT_REASONING_EFFORT") or None
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
-ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
+OPENAI_MAX_RETRIES = int(os.getenv("OPENAI_MAX_RETRIES", "8"))  # backoff honouring retry-after (429 / 5xx)
+OPENAI_TIMEOUT_S = float(os.getenv("OPENAI_TIMEOUT_S", "60"))
 
 # Embeddings: hf (local, no key) | openai
 EMBED_PROVIDER = os.getenv("EMBED_PROVIDER", "hf").lower()

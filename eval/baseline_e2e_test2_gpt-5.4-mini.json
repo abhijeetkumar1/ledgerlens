@@ -1,0 +1,19 @@
+{
+ "split": "test2",
+ "pipeline": "rag-mastery P5 structctx350 recorded answers",
+ "judge": "gpt-5.4-mini",
+ "generator": "gpt-4o-mini",
+ "metrics": {
+  "correct": 0.9183673469387755,
+  "correct_ci": [
+   0.8367346938775511,
+   0.9795918367346939
+  ],
+  "refused_ok": 1.0,
+  "false_refusals": 0,
+  "faithfulness": 0.9659863945578232,
+  "prompt_tokens": 1996.4807692307693,
+  "latency_p50_s": 1.4766385830007493,
+  "cost_per_q": 0.0003075694444444444
+ }
+}

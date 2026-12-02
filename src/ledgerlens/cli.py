@@ -17,17 +17,9 @@ def cmd_ingest(args) -> None:
 
 
 def _eval_retriever_setup(provider: str):
-    from ledgerlens import config
-    from ledgerlens.evaluation import retrieval as ev
-    from ledgerlens.ingest.edgar import Edgar
-    from ledgerlens.ingest.pipeline import ingest_filings
+    from ledgerlens.evaluation.retrieval import setup_eval_index
 
-    ws, embedder = ev.eval_workspace(), ev.eval_embedder(provider)
-    print(f"eval corpus -> {ws.root} ({embedder.model}{', offline cache' if embedder.offline else ''})")
-    results = ingest_filings(ev.corpus_filings(), ws, embedder, Edgar() if config.SEC_USER_AGENT else None)
-    if any(r.action != "skipped" for r in results):
-        ws.reopen_store()  # search what later runs will see (see Workspace.reopen_store)
-    return ws, embedder
+    return setup_eval_index(provider)
 
 
 def cmd_eval_retrieval(args) -> None:
@@ -38,6 +30,70 @@ def cmd_eval_retrieval(args) -> None:
     print("\n" + ev.report(out))
     _gate(ev.baseline_path(args.embed, args.split), {k: v for k, v in out.items() if k != "_per_q"},
           lambda base: ev.compare(out["results"], base), args.save_baseline)
+
+
+def cmd_ask(args) -> None:
+    from ledgerlens.answer.pipeline import build_pipeline
+    from ledgerlens.evaluation.judges import CITE_RE
+
+    a = build_pipeline(args.index, args.k).ask(args.question)
+    print(f"\n{a.text}\n")
+    if a.plan.overrides or len(a.plan.sub_questions) > 1:
+        print(f"plan ({a.plan.planner}): " + " | ".join(f"{s['ticker'] or '*'} {s['filing_years'] or ''} {s['question']}"
+                                                         for s in a.plan.sub_questions))
+    cited = {int(n) for n in CITE_RE.findall(a.text)}
+    for n, h in enumerate(a.hits, 1):
+        m = h["meta"]
+        print(f" {'*' if n in cited else ' '}[{n}] {h['score']:6.2f}  {m['ticker']} FY{m['fiscal_year']} {m['item']:8s} {h['id']}")
+        if args.show_context:
+            print("      " + h["text"][:400].replace("\n", "\n      ") + "...")
+    t = "  ".join(f"{k} {v:.2f}s" for k, v in a.timings_s.items())
+    print(f"\n{t}   ${a.cost_usd:.5f}" + (f"   refused by {a.refused_by}" if a.refused_by else ""))
+
+
+def cmd_eval_answers(args) -> None:
+    from ledgerlens import config
+    from ledgerlens.evaluation import end_to_end as e2e
+    from ledgerlens.evaluation.retrieval import golden
+
+    items = golden(args.split)
+    judge_model = e2e.REPLAY_JUDGE if args.mode == "replay" else args.judge
+    if args.mode != "live" and not e2e.replay_path(args.split).exists():
+        raise SystemExit(f"no {e2e.replay_path(args.split).name}: run scripts/seed_eval_from_rag_mastery.py first")
+    if args.save_baseline and args.mode != "regrade":
+        raise SystemExit("--save-baseline: only --mode regrade records a baseline (graded FIXED answers)")
+    if args.mode != "live" and (args.generator or args.effort):
+        raise SystemExit("--generator/--effort: live mode only (replay and regrade use the recorded answers)")
+    generator = args.generator or (config.CHAT_MODEL if args.mode == "live" else e2e.REPLAY_GENERATOR)
+    effort = args.effort or (config.CHAT_REASONING_EFFORT if args.mode == "live" else None)
+    pipe = e2e.eval_pipeline("openai", generator, offline=args.mode == "replay", reasoning_effort=effort)
+    if args.mode == "live":
+        print(f"answering {len(items)} {args.split} questions with {generator}" + (f" (effort {effort})" if effort else "") + "...")
+        rows = e2e.run(pipe, items)
+    else:
+        rows, bad = e2e.replay(pipe, items, args.split)
+        if bad:
+            print(f"\nREPLAY FAILED: {len(bad)} differences from the recorded run\n  " + "\n  ".join(bad))
+            sys.exit(1)
+        print(f"replay: plans, passages and prompt sizes match the recorded run ({len(rows)} questions)")
+    print(f"grading with {judge_model}...")
+    e2e.grade(items, rows, e2e.judge_llm(judge_model, offline=args.mode == "replay"))
+    summary = e2e.summarize(items, rows)
+    print("\n" + e2e.report(items, rows, summary, f"{args.split} [{args.mode}] judge={judge_model}"))
+    if args.mode == "regrade":
+        agree, flips = e2e.agreement(items, rows)
+        print(f"\nverdict agreement with the recorded {e2e.REPLAY_JUDGE} judge: {agree:.3f} ({len(flips)} differ)")
+        print("\n".join(flips))
+    tag = f"{generator}{'-' + effort if effort else ''}_" if args.mode == "live" else ""
+    out = config.DATA_DIR / "eval" / "results" / f"{args.split}_{args.mode}_{tag}{judge_model}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(rows, indent=1))
+    print(f"\nanswers and verdicts -> {out.relative_to(config.ROOT)}")
+
+    compare = e2e.compare_tolerant if args.mode == "live" else e2e.compare_exact
+    record = {"split": args.split, "pipeline": "rag-mastery P5 structctx350 recorded answers", "judge": judge_model,
+              "generator": generator, "metrics": summary}
+    _gate(e2e.baseline_path(args.split, judge_model), record, lambda base: compare(summary, base), args.save_baseline)
 
 
 def _gate(path, out: dict, compare, save: bool) -> None:
@@ -52,7 +108,7 @@ def _gate(path, out: dict, compare, save: bool) -> None:
     if diffs:
         print(f"\nGATE FAILED: {len(diffs)} differences vs {path.name}\n  " + "\n  ".join(diffs))
         sys.exit(1)
-    print(f"\ngate passed: every result matches {path.name}")
+    print(f"\ngate passed: {path.name}")
 
 
 def cmd_eval_probes(args) -> None:
@@ -80,6 +136,13 @@ def main() -> None:
     p.add_argument("--years", type=int, default=2, help="how many of the latest 10-Ks per ticker")
     p.set_defaults(fn=cmd_ingest)
 
+    p = sub.add_parser("ask", help="answer a question from the indexed filings, with citations")
+    p.add_argument("question")
+    p.add_argument("--index", choices=["structctx350", "parent-child"], default="structctx350")
+    p.add_argument("-k", type=int, default=6, help="passages given to the LLM")
+    p.add_argument("--show-context", action="store_true")
+    p.set_defaults(fn=cmd_ask)
+
     ev = sub.add_parser("eval", help="regression gates over the pinned eval corpus").add_subparsers(dest="what", required=True)
     for name, fn, help_ in [("retrieval", cmd_eval_retrieval, "golden-set retrieval metrics vs the stored baseline"),
                             ("probes", cmd_eval_probes, "the Phase 2 probe queries")]:
@@ -91,8 +154,24 @@ def main() -> None:
         e.add_argument("--save-baseline", action="store_true", help="record this run as the baseline")
         e.set_defaults(fn=fn)
 
+    e = ev.add_parser("answers", help="end-to-end answers graded by an LLM judge vs the stored baseline")
+    e.add_argument("--mode", choices=["replay", "regrade", "live"], default="replay",
+                   help="replay: recorded answers, offline exact gate; regrade: recorded answers, live judge; "
+                        "live: our answers and judge, tolerance gate")
+    e.add_argument("--split", default="test2", choices=["dev", "test2"])
+    e.add_argument("--generator", help="live only: the answer model (default: CHAT_MODEL); the planner stays gpt-4o-mini (recorded plans)")
+    e.add_argument("--effort", choices=["none", "minimal", "low", "medium", "high"],
+                   help="live only, reasoning models: the generator's reasoning effort")
+    e.add_argument("--judge", default=None, help="judge model for regrade/live (default: JUDGE_MODEL)")
+    e.add_argument("--save-baseline", action="store_true", help="regrade only: record the judge's baseline")
+    e.set_defaults(fn=cmd_eval_answers)
+
     sub.add_parser("serve", help="run the API (not migrated yet)").set_defaults(fn=None)
     args = parser.parse_args()
+    if getattr(args, "judge", "unset") is None:
+        from ledgerlens import config
+
+        args.judge = config.JUDGE_MODEL
     if args.fn is None:
         raise SystemExit(f"'{args.cmd}' is not migrated yet")
     args.fn(args)

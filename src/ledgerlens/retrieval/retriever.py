@@ -6,6 +6,11 @@
                                                        parent-child index: k×3 children ─► their parents, top-k
 
 Indexes: "structctx350" (contextual 350-token chunks) or "parent-child" (child200 searched, parent800 returned).
+
+retrieve_for_plan() runs a planner's sub-questions: k split across them, each with its own {ticker, filing_years}
+filter, each searched with its rewrite AND the user's own words (a rewrite may add words, it must never be the only
+query: the planner once rewrote "purchases of property and equipment", the filing's exact phrase, into "capital
+expenditures"), fused with RRF and reranked once against the sub-question.
 """
 from ledgerlens import config
 from ledgerlens.embeddings import Embedder
@@ -81,6 +86,53 @@ class Retriever:
         out = expand_to_parents(children, self.by_id, self.parents, k)
         for p in out:
             p["meta"] = self._meta(self.parents[p["id"]])
+        return out
+
+    def search_multi(self, queries: list[str], rerank_query: str, k: int, filters: dict | None = None,
+                     n_candidates: int = 50) -> list[dict]:
+        """Hybrid candidates for EACH query, RRF across all of them, then ONE rerank against `rerank_query`."""
+        per_query = [self.search(q, n_candidates, filters, rerank=False, n_candidates=n_candidates) for q in queries]
+        fused = rrf([[h["id"] for h in hits] for hits in per_query])[:n_candidates]
+        hits = [{"id": i, "text": self.by_id[i]["text"], "meta": self._meta(self.by_id[i]), "rrf_score": s,
+                 "fused_rank": r} for r, (i, s) in enumerate(fused, 1)]
+        for h, s in zip(hits, rerank_scores(rerank_query, [h["text"] for h in hits], self.rerank_model)):
+            h["rerank_score"] = h["score"] = s
+        hits.sort(key=lambda h: -h["rerank_score"])
+        return hits[:k]
+
+    def _search_plan(self, question: str, subs: list[dict], k: int) -> list[dict]:
+        k_each = k if len(subs) == 1 else max(2, k // len(subs))
+        hits = []
+        for s in subs:
+            f = {**({"ticker": [s["ticker"]]} if s["ticker"] else {}),
+                 **({"fiscal_year": s["filing_years"]} if s["filing_years"] else {})} or None
+            if s["question"] != question:
+                sub_hits = self.search_multi([s["question"], question], s["question"], k_each, f)
+            else:
+                sub_hits = self.search(s["question"], k_each, f)
+            for h in sub_hits:
+                h["sub_question"] = s["question"]
+            hits += sub_hits
+        return hits
+
+    def retrieve_for_plan(self, question: str, subs: list[dict], k: int = 6) -> list[dict]:
+        """The passages for a plan, grouped by sub-question. A chunk found by two sub-questions appears twice (as
+        measured in rag-mastery). Parent-child: CHILD_FACTOR*k children, then per sub-question their parents,
+        deduplicated across sub-questions."""
+        if self.parents is None:
+            return self._search_plan(question, subs, k)
+        children = self._search_plan(question, subs, k * CHILD_FACTOR)
+        k_each = k if len(subs) == 1 else max(2, k // len(subs))
+        groups: dict[str, list[dict]] = {}
+        for h in children:
+            groups.setdefault(h["sub_question"], []).append(h)
+        out, seen = [], set()
+        for group in groups.values():
+            fresh = [h for h in group if self.by_id[h["id"]]["parent_id"] not in seen]
+            for p in expand_to_parents(fresh, self.by_id, self.parents, k_each):
+                p["meta"] = self._meta(self.parents[p["id"]])
+                seen.add(p["id"])
+                out.append(p)
         return out
 
     @staticmethod

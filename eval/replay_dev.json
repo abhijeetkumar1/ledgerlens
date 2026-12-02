@@ -1,0 +1,2026 @@
+{
+ "source": "rag-mastery phase5_advanced_indexing/results/dev_answers.json [P5 structctx350] + traces",
+ "generator": "gpt-4o-mini",
+ "judge": "gpt-4.1",
+ "today": "2026-10-01",
+ "rows": [
+  {
+   "id": "dev_syn_000",
+   "answer": "The Apple smartwatch models that were part of the company's product lineup in fiscal year 2024 included Apple Watch Ultra\u00ae 2, Apple Watch\u00ae Series 10, and Apple Watch SE\u00ae [1].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "AAPL_FY2024_Item1_000",
+    "AAPL_FY2024_Item7_000",
+    "AAPL_FY2025_Item1_000",
+    "AAPL_FY2025_Item7_000",
+    "AAPL_FY2025_Item7_001",
+    "AAPL_FY2024_Item7_001"
+   ],
+   "prompt_tokens": 2297,
+   "cost_usd": 0.00036915000000000006,
+   "latency_s": 1.5983879579980567,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [
+     "filings AAPL: [2025] -> [2024, 2025]"
+    ],
+    "sub_questions": [
+     [
+      "AAPL",
+      [
+       2024,
+       2025
+      ],
+      "Which smartwatch models were part of Apple's product lineup in fiscal 2024?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_001",
+   "answer": "As of September 28, 2024, Apple had approximately 164,000 full-time equivalent employees [1].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "AAPL_FY2024_Item1_007",
+    "AAPL_FY2025_Item1_007",
+    "AAPL_FY2024_Item8_068",
+    "AAPL_FY2024_Item8_071",
+    "AAPL_FY2024_Item8_066",
+    "AAPL_FY2024_Item8_079"
+   ],
+   "prompt_tokens": 1930,
+   "cost_usd": 0.00030389999999999996,
+   "latency_s": 1.218028041999787,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [
+     "filings AAPL: [2024] -> [2024, 2025]"
+    ],
+    "sub_questions": [
+     [
+      "AAPL",
+      [
+       2024,
+       2025
+      ],
+      "How many full-time equivalent employees did Apple have as of September 28, 2024?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_002",
+   "answer": "Apple identifies the risk that failure to obtain or create digital content that appeals to its customers, or to make such content available on commercially reasonable terms, could have a material adverse impact on its business, results of operations, and financial condition. The company contracts with numerous third parties for digital content, and these arrangements may not guarantee continuation or renewal on reasonable terms. Additionally, competition from third-party content providers may limit access or increase costs for such content [1][2].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "AAPL_FY2024_Item1A_017",
+    "AAPL_FY2025_Item1A_017",
+    "AAPL_FY2025_Item1A_018",
+    "AAPL_FY2024_Item1A_006",
+    "AAPL_FY2024_Item1A_021",
+    "AAPL_FY2025_Item1A_021"
+   ],
+   "prompt_tokens": 2481,
+   "cost_usd": 0.00042794999999999997,
+   "latency_s": 2.9961002500022005,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [
+     "filings AAPL: [2024] -> [2024, 2025]"
+    ],
+    "sub_questions": [
+     [
+      "AAPL",
+      [
+       2024,
+       2025
+      ],
+      "What risk does Apple identify in its 2024 10-K regarding its ability to obtain or create digital content for its customers?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_003",
+   "answer": "The typical duration of Apple Inc.'s manufacturing purchase obligations is up to 150 days [4].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "AAPL_FY2024_Item7_013",
+    "AAPL_FY2024_Item8_070",
+    "AAPL_FY2025_Item7_015",
+    "AAPL_FY2024_Item1A_013",
+    "AAPL_FY2025_Item8_068",
+    "AAPL_FY2024_Item8_059"
+   ],
+   "prompt_tokens": 2024,
+   "cost_usd": 0.0003156,
+   "latency_s": 1.3689326659987273,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [
+     "filings AAPL: [2024] -> [2024, 2025]"
+    ],
+    "sub_questions": [
+     [
+      "AAPL",
+      [
+       2024,
+       2025
+      ],
+      "What is the typical duration, in days, of Apple Inc.'s manufacturing purchase obligations as stated in the fiscal 2024 10-K?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_004",
+   "answer": "In fiscal year 2025, Apple implemented changes to how developers communicate with consumers within apps on the U.S. storefront of the iOS and iPadOS App Store regarding alternative purchasing mechanisms. Additionally, the Company is currently subject to a court order preventing it from imposing any commission or fee on certain purchases that consumers make [1].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "AAPL_FY2025_Item1A_030",
+    "AAPL_FY2025_Item3_000",
+    "AAPL_FY2025_Item3_002",
+    "AAPL_FY2025_Item1A_031",
+    "AAPL_FY2025_Item1A_017",
+    "AAPL_FY2025_Item8_021"
+   ],
+   "prompt_tokens": 2179,
+   "cost_usd": 0.00036704999999999995,
+   "latency_s": 1.6174571250012377,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [],
+    "sub_questions": [
+     [
+      "AAPL",
+      [
+       2025
+      ],
+      "What change did Apple make in the U.S. App Store regarding how developers communicate with consumers in fiscal year 2025?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_005",
+   "answer": "Apple's net sales in the Americas segment for fiscal year 2024 were $167,045 million [2].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "AAPL_FY2025_Item7_005",
+    "AAPL_FY2024_Item8_074",
+    "AAPL_FY2024_Item7_003",
+    "AAPL_FY2025_Item8_073",
+    "AAPL_FY2024_Item1_002",
+    "AAPL_FY2025_Item8_023"
+   ],
+   "prompt_tokens": 2087,
+   "cost_usd": 0.00032685,
+   "latency_s": 1.565964334000455,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [
+     "filings AAPL: [2024] -> [2024, 2025]"
+    ],
+    "sub_questions": [
+     [
+      "AAPL",
+      [
+       2024,
+       2025
+      ],
+      "What were Apple's net sales in the Americas segment for fiscal year 2024?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_006",
+   "answer": "Apple's effective tax rate for fiscal year 2025 was 15.6% [2].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "AAPL_FY2025_Item7_014",
+    "AAPL_FY2025_Item7_013",
+    "AAPL_FY2025_Item8_082",
+    "AAPL_FY2025_Item8_043",
+    "AAPL_FY2025_Item8_048",
+    "AAPL_FY2025_Item8_045"
+   ],
+   "prompt_tokens": 1759,
+   "cost_usd": 0.00027584999999999996,
+   "latency_s": 2.137910624998767,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [],
+    "sub_questions": [
+     [
+      "AAPL",
+      [
+       2025
+      ],
+      "What was Apple's effective tax rate for fiscal 2025?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_007",
+   "answer": "Apple Inc.'s total assets as of September 28, 2024, were $364.98 billion [3].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "AAPL_FY2024_Item8_037",
+    "AAPL_FY2024_Item8_050",
+    "AAPL_FY2024_Item8_007",
+    "AAPL_FY2025_Item8_038",
+    "AAPL_FY2024_Item8_079",
+    "AAPL_FY2024_Item8_038"
+   ],
+   "prompt_tokens": 1474,
+   "cost_usd": 0.0002361,
+   "latency_s": 1.850754125000094,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [
+     "filings AAPL: [2025] -> [2024, 2025]"
+    ],
+    "sub_questions": [
+     [
+      "AAPL",
+      [
+       2024,
+       2025
+      ],
+      "What was Apple Inc.'s total assets as of September 28, 2024?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_008",
+   "answer": "As of September 28, 2024, Apple had $5.1 billion in foreign tax credit carryforwards in Ireland [1].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "AAPL_FY2024_Item8_050",
+    "AAPL_FY2025_Item8_048",
+    "AAPL_FY2025_Item8_042",
+    "AAPL_FY2024_Item8_044",
+    "AAPL_FY2024_Item8_043",
+    "AAPL_FY2024_Item7_014"
+   ],
+   "prompt_tokens": 2229,
+   "cost_usd": 0.00035174999999999996,
+   "latency_s": 1.7264257079987146,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [
+     "filings AAPL: [2025] -> [2024, 2025]"
+    ],
+    "sub_questions": [
+     [
+      "AAPL",
+      [
+       2024,
+       2025
+      ],
+      "foreign tax credit carryforwards in Ireland as of September 28, 2024"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_009",
+   "answer": "Apple spent $1.9 billion on fixed cash payments related to operating leases in fiscal year 2024 [1].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "AAPL_FY2024_Item8_053",
+    "AAPL_FY2024_Item8_057",
+    "AAPL_FY2024_Item8_054",
+    "AAPL_FY2024_Item7_013",
+    "AAPL_FY2024_Item8_052",
+    "AAPL_FY2024_Item8_056"
+   ],
+   "prompt_tokens": 1845,
+   "cost_usd": 0.00029115,
+   "latency_s": 1.2470655830002215,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [],
+    "sub_questions": [
+     [
+      "AAPL",
+      [
+       2024
+      ],
+      "fixed cash payments related to operating leases"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_010",
+   "answer": "Microsoft Defender for Endpoint competes with endpoint security solution providers in fiscal year 2026 [1].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "MSFT_FY2026_Item1_007",
+    "MSFT_FY2026_Item1_011",
+    "MSFT_FY2026_Item1A_001",
+    "MSFT_FY2026_Item1_010",
+    "MSFT_FY2026_Item1_015",
+    "MSFT_FY2026_Item1A_002"
+   ],
+   "prompt_tokens": 2425,
+   "cost_usd": 0.00037575,
+   "latency_s": 1.3140155420005613,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [],
+    "sub_questions": [
+     [
+      "MSFT",
+      [
+       2026
+      ],
+      "Which Microsoft product competes with endpoint security solution providers in fiscal 2026?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_011",
+   "answer": "For Microsoft in fiscal year 2026, Level 1 investments for fair value measurement include U.S. government securities, common and preferred stock, and mutual funds [2][3].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "MSFT_FY2026_Item7_030",
+    "MSFT_FY2026_Item7_029",
+    "MSFT_FY2026_Item8_030",
+    "MSFT_FY2026_Item8_048",
+    "MSFT_FY2026_Item8_026",
+    "MSFT_FY2026_Item8_027"
+   ],
+   "prompt_tokens": 1957,
+   "cost_usd": 0.00031575,
+   "latency_s": 1.5228354999999283,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [],
+    "sub_questions": [
+     [
+      "MSFT",
+      [
+       2026
+      ],
+      "What types of investments are classified as Level 1 for fair value measurement in fiscal 2026?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_012",
+   "answer": "Microsoft expects to pay $36,886 million in principal payments on long-term debt after fiscal year 2027, according to its 2026 10-K [1].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "MSFT_FY2026_Item7_035",
+    "MSFT_FY2026_Item8_085",
+    "MSFT_FY2026_Item8_084",
+    "MSFT_FY2026_Item8_007",
+    "MSFT_FY2026_Item8_083",
+    "MSFT_FY2026_Item8_082"
+   ],
+   "prompt_tokens": 2136,
+   "cost_usd": 0.0003414,
+   "latency_s": 1.4913623749998806,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [],
+    "sub_questions": [
+     [
+      "MSFT",
+      [
+       2026
+      ],
+      "What are the expected principal payments on long-term debt after fiscal 2027?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_013",
+   "answer": "Microsoft Cloud revenue for fiscal year 2026 was $214.4 billion [1].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "MSFT_FY2026_Item8_142",
+    "MSFT_FY2026_Item7_001",
+    "MSFT_FY2026_Item7_013",
+    "MSFT_FY2026_Item7_014",
+    "MSFT_FY2026_Item7_007",
+    "MSFT_FY2026_Item7_010"
+   ],
+   "prompt_tokens": 2330,
+   "cost_usd": 0.00036030000000000003,
+   "latency_s": 1.1846278330012865,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [],
+    "sub_questions": [
+     [
+      "MSFT",
+      [
+       2026
+      ],
+      "Microsoft Cloud revenue for fiscal 2026"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_014",
+   "answer": "Microsoft's net income for fiscal year 2025 was $101,832 million [6].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "MSFT_FY2025_Item8_070",
+    "MSFT_FY2026_Item8_039",
+    "MSFT_FY2026_Item8_072",
+    "MSFT_FY2026_Item7_011",
+    "MSFT_FY2025_Item8_095",
+    "MSFT_FY2025_Item7_011"
+   ],
+   "prompt_tokens": 1384,
+   "cost_usd": 0.000219,
+   "latency_s": 1.5141048750010668,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [
+     "filings MSFT: [2025] -> [2025, 2026]"
+    ],
+    "sub_questions": [
+     [
+      "MSFT",
+      [
+       2025,
+       2026
+      ],
+      "What was Microsoft's net income for fiscal year 2025?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_015",
+   "answer": "The trustee named in the 2017 base indenture for Activision Blizzard, Inc.'s senior notes is Wells Fargo Bank, National Association [1].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "MSFT_FY2026_Item15_013",
+    "MSFT_FY2026_Item15_014",
+    "MSFT_FY2026_Item15_012",
+    "MSFT_FY2026_Item15_015",
+    "MSFT_FY2026_Item15_011",
+    "MSFT_FY2026_Item15_010"
+   ],
+   "prompt_tokens": 2145,
+   "cost_usd": 0.00034035,
+   "latency_s": 2.2622771249989455,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [
+     "route unsupported_company -> answer: covered company named (MSFT)",
+     "added sub-question for MSFT",
+     "filings MSFT: [] -> [2026]"
+    ],
+    "sub_questions": [
+     [
+      "MSFT",
+      [
+       2026
+      ],
+      "Which trustee is named in the 2017 base indenture for Activision Blizzard, Inc.'s senior notes, as referenced in Microsoft's 2026 10-K?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_016",
+   "answer": "Microsoft's net financing receivables as of June 30, 2026, were $3.7 billion [1].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "MSFT_FY2026_Item8_023",
+    "MSFT_FY2026_Item8_022",
+    "MSFT_FY2026_Item8_006",
+    "MSFT_FY2026_Item8_114",
+    "MSFT_FY2026_Item8_116",
+    "MSFT_FY2026_Item8_009"
+   ],
+   "prompt_tokens": 2218,
+   "cost_usd": 0.0003483,
+   "latency_s": 1.4522223749991099,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [],
+    "sub_questions": [
+     [
+      "MSFT",
+      [
+       2026
+      ],
+      "What were Microsoft's net financing receivables as of June 30, 2026?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_017",
+   "answer": "NVIDIA launched and scaled the Blackwell architecture for gaming and GeForce NOW in fiscal year 2026 [2].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "NVDA_FY2026_Item1_008",
+    "NVDA_FY2026_Item1_009",
+    "NVDA_FY2026_Item1_003",
+    "NVDA_FY2026_Item1_002",
+    "NVDA_FY2026_Item1_011",
+    "NVDA_FY2026_Item7_000"
+   ],
+   "prompt_tokens": 2441,
+   "cost_usd": 0.00038054999999999995,
+   "latency_s": 1.3718978329998208,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [],
+    "sub_questions": [
+     [
+      "NVDA",
+      [
+       2026
+      ],
+      "What new GPU architecture did NVIDIA launch and scale for gaming and GeForce NOW in fiscal 2026?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_018",
+   "answer": "NVIDIA has invested over $76.7 billion in research and development since its inception [1].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "NVDA_FY2026_Item1_002",
+    "NVDA_FY2026_Item7_021",
+    "NVDA_FY2026_Item7_020",
+    "NVDA_FY2026_Item15_122",
+    "NVDA_FY2026_Item1_001",
+    "NVDA_FY2026_Item15_082"
+   ],
+   "prompt_tokens": 1849,
+   "cost_usd": 0.00028934999999999996,
+   "latency_s": 1.5618540830000711,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [],
+    "sub_questions": [
+     [
+      "NVDA",
+      [
+       2026
+      ],
+      "What is NVIDIA's total investment in research and development since its inception, as stated in the fiscal year 2026 10-K?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_019",
+   "answer": "NVIDIA named the following companies as competitors in networking products for fiscal year 2025: AMD, Arista Networks, Broadcom, Cisco Systems, Inc., Hewlett Packard Enterprise Company, Huawei, Intel, Lumentum Holdings Inc., and Marvell Technology, Inc. [3]",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "NVDA_FY2026_Item1_019",
+    "NVDA_FY2025_Item1_018",
+    "NVDA_FY2026_Item1_020",
+    "NVDA_FY2025_Item1A_034",
+    "NVDA_FY2025_Item1A_004",
+    "NVDA_FY2026_Item1A_005"
+   ],
+   "prompt_tokens": 2542,
+   "cost_usd": 0.00041610000000000003,
+   "latency_s": 1.6794004590010445,
+   "verdict": "partially_correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [
+     "filings NVDA: [2025] -> [2025, 2026]"
+    ],
+    "sub_questions": [
+     [
+      "NVDA",
+      [
+       2025,
+       2026
+      ],
+      "Who are the competitors named by NVIDIA in networking products for fiscal year 2025?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_020",
+   "answer": "Over 41 percent of NVIDIA's new hires in fiscal year 2025 came from employee referrals [2].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "NVDA_FY2026_Item1_027",
+    "NVDA_FY2025_Item1_028",
+    "NVDA_FY2025_Item7_026",
+    "NVDA_FY2025_Item15_047",
+    "NVDA_FY2026_Item15_048",
+    "NVDA_FY2025_Item1_030"
+   ],
+   "prompt_tokens": 1956,
+   "cost_usd": 0.00030659999999999997,
+   "latency_s": 1.3236272079993796,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [
+     "filings NVDA: [2025] -> [2025, 2026]"
+    ],
+    "sub_questions": [
+     [
+      "NVDA",
+      [
+       2025,
+       2026
+      ],
+      "What percentage of NVIDIA's new hires in fiscal year 2025 came from employee referrals?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_021",
+   "answer": "NVIDIA's corporate headquarters and a large portion of its current data center capacity are located in Santa Clara, California [1][6].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "NVDA_FY2025_Item2_000",
+    "NVDA_FY2026_Item2_000",
+    "NVDA_FY2025_Cover_005",
+    "NVDA_FY2025_Item2_000",
+    "NVDA_FY2026_Item2_000",
+    "NVDA_FY2025_Item1A_026"
+   ],
+   "prompt_tokens": 1619,
+   "cost_usd": 0.00025905000000000004,
+   "latency_s": 1.710518084000796,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [
+     "filings NVDA: [2025] -> [2025, 2026]",
+     "filings NVDA: [2025] -> [2025, 2026]"
+    ],
+    "sub_questions": [
+     [
+      "NVDA",
+      [
+       2025,
+       2026
+      ],
+      "Where are NVIDIA's corporate headquarters located as of fiscal year 2025?"
+     ],
+     [
+      "NVDA",
+      [
+       2025,
+       2026
+      ],
+      "Where is a large portion of NVIDIA's current data center capacity located as of fiscal year 2025?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_022",
+   "answer": "NVIDIA holds proprietary game source code from third-party partners in its GFN service [1][2].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "NVDA_FY2026_Item1A_026",
+    "NVDA_FY2026_Item1A_025",
+    "NVDA_FY2026_Item1A_024",
+    "NVDA_FY2026_Item1A_023",
+    "NVDA_FY2026_Item1A_009",
+    "NVDA_FY2026_Item1_020"
+   ],
+   "prompt_tokens": 2415,
+   "cost_usd": 0.00037485000000000003,
+   "latency_s": 1.9410511249989213,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [],
+    "sub_questions": [
+     [
+      "NVDA",
+      [
+       2026
+      ],
+      "What type of proprietary information from third-party partners does NVIDIA hold in its GFN service?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_023",
+   "answer": "NVIDIA had approximately 4,700 employees in the Israel region during fiscal year 2025 [1][3].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "NVDA_FY2025_Item1A_028",
+    "NVDA_FY2026_Item1A_029",
+    "NVDA_FY2025_Item7_007",
+    "NVDA_FY2026_Item15_099",
+    "NVDA_FY2026_Item15_119",
+    "NVDA_FY2025_Item15_121"
+   ],
+   "prompt_tokens": 1802,
+   "cost_usd": 0.0002847,
+   "latency_s": 1.3951732080022339,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [
+     "filings NVDA: [2025] -> [2025, 2026]"
+    ],
+    "sub_questions": [
+     [
+      "NVDA",
+      [
+       2025,
+       2026
+      ],
+      "How many employees did NVIDIA have in the Israel region during fiscal 2025?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_024",
+   "answer": "As of January 26, 2025, NVIDIA had $43,210 million in cash, cash equivalents, and marketable securities [3][4].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "NVDA_FY2025_Item7_033",
+    "NVDA_FY2026_Item7_028",
+    "NVDA_FY2025_Item7_030",
+    "NVDA_FY2025_Item15_056",
+    "NVDA_FY2026_Item7_025",
+    "NVDA_FY2025_Item15_065"
+   ],
+   "prompt_tokens": 2002,
+   "cost_usd": 0.0003195,
+   "latency_s": 1.3924773750004533,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [
+     "filings NVDA: [2025] -> [2025, 2026]"
+    ],
+    "sub_questions": [
+     [
+      "NVDA",
+      [
+       2025,
+       2026
+      ],
+      "How much cash, cash equivalents, and marketable securities did NVIDIA have as of January 26, 2025?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_025",
+   "answer": "NVIDIA's revenue from the Compute & Networking segment in fiscal year 2026 was $193,479 million [5].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "NVDA_FY2026_Item7_017",
+    "NVDA_FY2026_Item15_116",
+    "NVDA_FY2026_Item15_111",
+    "NVDA_FY2026_Item7_018",
+    "NVDA_FY2026_Item15_110",
+    "NVDA_FY2026_Item7_014"
+   ],
+   "prompt_tokens": 1934,
+   "cost_usd": 0.0003051,
+   "latency_s": 1.5006602499997825,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [],
+    "sub_questions": [
+     [
+      "NVDA",
+      [
+       2026
+      ],
+      "What was NVIDIA's revenue from the Compute & Networking segment in fiscal 2026?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_026",
+   "answer": "For fiscal year 2025, sales to Direct Customer A represented 12% of total revenue [3].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "NVDA_FY2026_Item15_116",
+    "NVDA_FY2026_Item7_018",
+    "NVDA_FY2025_Item1A_034",
+    "NVDA_FY2025_Item15_116",
+    "NVDA_FY2025_Item7_023",
+    "NVDA_FY2026_Item15_115"
+   ],
+   "prompt_tokens": 2324,
+   "cost_usd": 0.00036179999999999996,
+   "latency_s": 1.4766893749983865,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [
+     "filings NVDA: [2025] -> [2025, 2026]"
+    ],
+    "sub_questions": [
+     [
+      "NVDA",
+      [
+       2025,
+       2026
+      ],
+      "What percentage of total revenue was attributable to Direct Customer A in fiscal 2025?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_027",
+   "answer": "I don't know based on the provided filings.",
+   "refused": true,
+   "refused_by": null,
+   "hit_ids": [
+    "NVDA_FY2025_Item7_034",
+    "NVDA_FY2026_Item15_017",
+    "NVDA_FY2025_Item15_016",
+    "NVDA_FY2025_Item5_001",
+    "NVDA_FY2025_Item7_033",
+    "NVDA_FY2026_Item15_108"
+   ],
+   "prompt_tokens": 1991,
+   "cost_usd": 0.00030404999999999994,
+   "latency_s": 1.1888777499989374,
+   "verdict": "refused",
+   "plan": {
+    "route": "answer",
+    "overrides": [
+     "filings NVDA: [2025] -> [2025, 2026]"
+    ],
+    "sub_questions": [
+     [
+      "NVDA",
+      [
+       2025,
+       2026
+      ],
+      "How much did NVIDIA declare and pay in cash dividends per common share in fiscal 2025?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_028",
+   "answer": "NVIDIA's total deferred revenue balance at the end of fiscal year 2026 was $2,572 million [1].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "NVDA_FY2026_Item15_075",
+    "NVDA_FY2026_Item15_076",
+    "NVDA_FY2026_Item15_073",
+    "NVDA_FY2026_Item15_102",
+    "NVDA_FY2026_Item15_071",
+    "NVDA_FY2026_Item15_072"
+   ],
+   "prompt_tokens": 1644,
+   "cost_usd": 0.0002616,
+   "latency_s": 1.287557374998869,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [],
+    "sub_questions": [
+     [
+      "NVDA",
+      [
+       2026
+      ],
+      "What was NVIDIA's total deferred revenue balance at the end of fiscal year 2026?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_029",
+   "answer": "Tesla hired over 800 graduates through its Manufacturing Development Program in 2024 [1].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "TSLA_FY2024_Item1_024",
+    "TSLA_FY2024_Item1_025",
+    "TSLA_FY2025_Item1_024",
+    "TSLA_FY2024_Item1_023",
+    "TSLA_FY2024_Item1_026",
+    "TSLA_FY2025_Item7_001"
+   ],
+   "prompt_tokens": 2434,
+   "cost_usd": 0.0003759,
+   "latency_s": 1.4860163750017819,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [
+     "filings TSLA: [2024] -> [2024, 2025]"
+    ],
+    "sub_questions": [
+     [
+      "TSLA",
+      [
+       2024,
+       2025
+      ],
+      "How many graduates did Tesla hire through its Manufacturing Development Program in fiscal 2024?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_030",
+   "answer": "Tesla announced a new collaboration with Samsung in 2025 to manufacture advanced semiconductors for AI inference and training in the U.S. [1].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "TSLA_FY2025_Item1_006",
+    "TSLA_FY2025_Item1_000",
+    "TSLA_FY2025_Item7_008",
+    "TSLA_FY2025_Item8_124",
+    "TSLA_FY2025_Item1_003",
+    "TSLA_FY2025_Item1A_001"
+   ],
+   "prompt_tokens": 2323,
+   "cost_usd": 0.00036645,
+   "latency_s": 1.3014189160021488,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [],
+    "sub_questions": [
+     [
+      "TSLA",
+      [
+       2025
+      ],
+      "collaboration with another company to manufacture advanced semiconductors for AI inference and training in the U.S. in fiscal 2025"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_031",
+   "answer": "Tesla uses lithium-ion cells in its high voltage battery packs for vehicles and energy storage products as of fiscal year 2024 [1][3].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "TSLA_FY2024_Item1_018",
+    "TSLA_FY2025_Item1_020",
+    "TSLA_FY2024_Item1A_007",
+    "TSLA_FY2025_Item1A_008",
+    "TSLA_FY2025_Item1_004",
+    "TSLA_FY2024_Item1A_011"
+   ],
+   "prompt_tokens": 2315,
+   "cost_usd": 0.00036465,
+   "latency_s": 1.3999389999989944,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [
+     "filings TSLA: [2024] -> [2024, 2025]"
+    ],
+    "sub_questions": [
+     [
+      "TSLA",
+      [
+       2024,
+       2025
+      ],
+      "What type of batteries does Tesla use in its high voltage battery packs for vehicles and energy storage products in fiscal 2024?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_032",
+   "answer": "As of December 31, 2025, Tesla and its subsidiaries had total debt of $8,177 million [5].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "TSLA_FY2025_Item8_011",
+    "TSLA_FY2025_Item8_103",
+    "TSLA_FY2025_Item8_179",
+    "TSLA_FY2025_Item8_105",
+    "TSLA_FY2025_Item8_102",
+    "TSLA_FY2025_Item8_106"
+   ],
+   "prompt_tokens": 2104,
+   "cost_usd": 0.0003312,
+   "latency_s": 1.408703749999404,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [],
+    "sub_questions": [
+     [
+      "TSLA",
+      [
+       2025
+      ],
+      "What was the total debt outstanding for Tesla and its subsidiaries as of December 31, 2025?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_033",
+   "answer": "Tesla spent $583 million on restructuring and other expenses in 2024, specifically related to employee termination expenses [1][2][4].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "TSLA_FY2024_Item8_171",
+    "TSLA_FY2024_Item7_031",
+    "TSLA_FY2025_Item8_191",
+    "TSLA_FY2025_Item7_034",
+    "TSLA_FY2024_Item7_029",
+    "TSLA_FY2025_Item7_032"
+   ],
+   "prompt_tokens": 1394,
+   "cost_usd": 0.00022590000000000002,
+   "latency_s": 1.4882278340010089,
+   "verdict": "partially_correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [
+     "filings TSLA: [2025] -> [2024, 2025]"
+    ],
+    "sub_questions": [
+     [
+      "TSLA",
+      [
+       2024,
+       2025
+      ],
+      "What were Tesla's restructuring and other expenses in fiscal 2024?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_034",
+   "answer": "Tesla introduced Powerwall 3 in 2024 [6].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "TSLA_FY2025_Item7_007",
+    "TSLA_FY2024_Item1_002",
+    "TSLA_FY2024_Item1_020",
+    "TSLA_FY2025_Item1_005",
+    "TSLA_FY2025_Item1_022",
+    "TSLA_FY2024_Item7_007"
+   ],
+   "prompt_tokens": 2119,
+   "cost_usd": 0.00032565,
+   "latency_s": 1.2196894999979122,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [
+     "filings TSLA: [2025] -> [2024, 2025]"
+    ],
+    "sub_questions": [
+     [
+      "TSLA",
+      [
+       2024,
+       2025
+      ],
+      "What new energy storage product did Tesla introduce in fiscal 2024?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_035",
+   "answer": "As of December 31, 2024, Tesla had total debt outstanding of $7.91 billion [1].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "TSLA_FY2024_Item1A_032",
+    "TSLA_FY2024_Item8_108",
+    "TSLA_FY2024_Item8_103",
+    "TSLA_FY2024_Item8_100",
+    "TSLA_FY2025_Item8_105",
+    "TSLA_FY2025_Item8_102"
+   ],
+   "prompt_tokens": 2251,
+   "cost_usd": 0.00035204999999999996,
+   "latency_s": 1.2004545409981802,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [
+     "filings TSLA: [2025] -> [2024, 2025]"
+    ],
+    "sub_questions": [
+     [
+      "TSLA",
+      [
+       2024,
+       2025
+      ],
+      "What was the total debt outstanding as of December 31, 2024?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_036",
+   "answer": "Tesla reported government rebates receivable of $315 million in current accounts receivable as of December 31, 2024 [3].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "TSLA_FY2025_Item8_060",
+    "TSLA_FY2025_Item8_042",
+    "TSLA_FY2024_Item8_056",
+    "TSLA_FY2024_Item8_055",
+    "TSLA_FY2024_Item8_039",
+    "TSLA_FY2025_Item8_063"
+   ],
+   "prompt_tokens": 2460,
+   "cost_usd": 0.0003852,
+   "latency_s": 1.4343278749984165,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [
+     "filings TSLA: [2025] -> [2024, 2025]"
+    ],
+    "sub_questions": [
+     [
+      "TSLA",
+      [
+       2024,
+       2025
+      ],
+      "What was the amount of government rebates receivable in current accounts receivable as of December 31, 2024?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_037",
+   "answer": "I don't know based on the provided filings.",
+   "refused": true,
+   "refused_by": null,
+   "hit_ids": [
+    "TSLA_FY2025_Item8_143",
+    "TSLA_FY2025_Item8_105",
+    "TSLA_FY2025_Item8_102",
+    "TSLA_FY2025_Item8_111",
+    "TSLA_FY2025_Item7_036",
+    "TSLA_FY2025_Item1_015"
+   ],
+   "prompt_tokens": 1992,
+   "cost_usd": 0.00030419999999999997,
+   "latency_s": 1.226729959002114,
+   "verdict": "refused",
+   "plan": {
+    "route": "answer",
+    "overrides": [],
+    "sub_questions": [
+     [
+      "TSLA",
+      [
+       2025
+      ],
+      "Which series of SolarCity Solar Bonds had a 4.70% interest rate according to Tesla's 2025 10-K?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_038",
+   "answer": "The IRA incentives primarily resulted in a reduction of Tesla's costs of revenue in the consolidated statements of operations for the year ended December 31, 2024 [2][4].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "TSLA_FY2025_Item8_074",
+    "TSLA_FY2024_Item8_069",
+    "TSLA_FY2025_Item8_041",
+    "TSLA_FY2024_Item1_012",
+    "TSLA_FY2024_Item7_020",
+    "TSLA_FY2025_Item7_023"
+   ],
+   "prompt_tokens": 2231,
+   "cost_usd": 0.00035625,
+   "latency_s": 1.430087166998419,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [
+     "filings TSLA: [2024] -> [2024, 2025]",
+     "vocab: TSLA: + (total revenues)"
+    ],
+    "sub_questions": [
+     [
+      "TSLA",
+      [
+       2024,
+       2025
+      ],
+      "How did the IRA incentives affect Tesla's costs of revenue in fiscal year 2024? (total revenues)"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_039",
+   "answer": "Matthew S. Garman became CEO of Amazon Web Services in June 2024 according to Amazon's 2024 10-K [1][3].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "AMZN_FY2024_Item1_008",
+    "AMZN_FY2025_Item1_008",
+    "AMZN_FY2024_Item1_007",
+    "AMZN_FY2025_Item1_007",
+    "AMZN_FY2024_Item1_009",
+    "AMZN_FY2025_Item1_009"
+   ],
+   "prompt_tokens": 1892,
+   "cost_usd": 0.00030240000000000003,
+   "latency_s": 1.5257843750005122,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [
+     "filings AMZN: [2024] -> [2024, 2025]"
+    ],
+    "sub_questions": [
+     [
+      "AMZN",
+      [
+       2024,
+       2025
+      ],
+      "Who became CEO of Amazon Web Services in June 2024?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_040",
+   "answer": "Amazon relies on a limited group of suppliers for semiconductor products, including products related to artificial intelligence infrastructure such as graphics processing units, according to the 2024 risk factors [1].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "AMZN_FY2024_Item1A_022",
+    "AMZN_FY2025_Item1A_022",
+    "AMZN_FY2024_Item1A_017",
+    "AMZN_FY2025_Item1A_017",
+    "AMZN_FY2024_Item1A_027",
+    "AMZN_FY2024_Item1A_014"
+   ],
+   "prompt_tokens": 2190,
+   "cost_usd": 0.0003501,
+   "latency_s": 1.4866718749981374,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [
+     "filings AMZN: [2024] -> [2024, 2025]"
+    ],
+    "sub_questions": [
+     [
+      "AMZN",
+      [
+       2024,
+       2025
+      ],
+      "What type of product does Amazon rely on a limited group of suppliers for, according to the fiscal 2024 risk factors?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_041",
+   "answer": "Amazon spent $128.3 billion on cash capital expenditures in fiscal year 2025 [1].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "AMZN_FY2025_Item7_011",
+    "AMZN_FY2025_Item8_071",
+    "AMZN_FY2025_Item8_141",
+    "AMZN_FY2025_Item7_002",
+    "AMZN_FY2025_Item8_139",
+    "AMZN_FY2025_Item7_031"
+   ],
+   "prompt_tokens": 1867,
+   "cost_usd": 0.00029205,
+   "latency_s": 1.4317407909984468,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [
+     "vocab: AMZN: + (purchases of property and equipment)"
+    ],
+    "sub_questions": [
+     [
+      "AMZN",
+      [
+       2025
+      ],
+      "What were Amazon's capital expenditures in fiscal 2025? (purchases of property and equipment)"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_042",
+   "answer": "I don't know based on the provided filings.",
+   "refused": true,
+   "refused_by": null,
+   "hit_ids": [
+    "AMZN_FY2024_Item7_020",
+    "AMZN_FY2025_Item7_020",
+    "AMZN_FY2025_Item7_024",
+    "AMZN_FY2024_Item8_032",
+    "AMZN_FY2024_Item7_024",
+    "AMZN_FY2025_Item8_031"
+   ],
+   "prompt_tokens": 2432,
+   "cost_usd": 0.0003702,
+   "latency_s": 1.2826535410022188,
+   "verdict": "refused",
+   "plan": {
+    "route": "answer",
+    "overrides": [
+     "filings AMZN: [2025] -> [2024, 2025]"
+    ],
+    "sub_questions": [
+     [
+      "AMZN",
+      [
+       2024,
+       2025
+      ],
+      "What was Amazon's cost of sales for fiscal 2024?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_043",
+   "answer": "In 2025, Amazon paid a total of $8.3 billion in cash for income taxes, net of refunds, which includes $2.751 billion for U.S. federal taxes, $2.125 billion for U.S. state taxes, and $3.419 billion for international taxes [2][3].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "AMZN_FY2025_Item8_113",
+    "AMZN_FY2025_Item8_114",
+    "AMZN_FY2025_Item7_013",
+    "AMZN_FY2025_Item8_122",
+    "AMZN_FY2025_Item7_012",
+    "AMZN_FY2025_Item8_026"
+   ],
+   "prompt_tokens": 2072,
+   "cost_usd": 0.0003498,
+   "latency_s": 1.582746916999895,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [],
+    "sub_questions": [
+     [
+      "AMZN",
+      [
+       2025
+      ],
+      "cash paid for U.S. and foreign income taxes in fiscal 2025"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_044",
+   "answer": "Amazon's equity-method investment activity, net of tax, for fiscal year 2025 was $(554) million [1][2].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "AMZN_FY2025_Item7_030",
+    "AMZN_FY2025_Item8_013",
+    "AMZN_FY2025_Item8_055",
+    "AMZN_FY2025_Item8_130",
+    "AMZN_FY2025_Item7_029",
+    "AMZN_FY2025_Item8_037"
+   ],
+   "prompt_tokens": 2340,
+   "cost_usd": 0.0003672,
+   "latency_s": 1.4956208749972575,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [],
+    "sub_questions": [
+     [
+      "AMZN",
+      [
+       2025
+      ],
+      "equity-method investment activity, net of tax for fiscal 2025"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_045",
+   "answer": "As of December 31, 2025, Amazon accrued $400 million for interest and penalties related to tax contingencies [1].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "AMZN_FY2025_Item8_126",
+    "AMZN_FY2025_Item8_094",
+    "AMZN_FY2025_Item8_106",
+    "AMZN_FY2025_Item8_092",
+    "AMZN_FY2025_Item8_058",
+    "AMZN_FY2025_Item7_027"
+   ],
+   "prompt_tokens": 1949,
+   "cost_usd": 0.00030854999999999994,
+   "latency_s": 1.559873999998672,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [],
+    "sub_questions": [
+     [
+      "AMZN",
+      [
+       2025
+      ],
+      "How much did Amazon accrue for interest and penalties related to tax contingencies as of December 31, 2025?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_046",
+   "answer": "As of December 31, 2025, there were 1.4 billion shares of Amazon common stock available for future issuance to employees [1].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "AMZN_FY2025_Item8_110",
+    "AMZN_FY2025_Cover_011",
+    "AMZN_FY2025_Item8_018",
+    "AMZN_FY2025_Item8_104",
+    "AMZN_FY2025_Item8_020",
+    "AMZN_FY2025_Item5_000"
+   ],
+   "prompt_tokens": 1591,
+   "cost_usd": 0.00025725,
+   "latency_s": 1.6897257090022322,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [],
+    "sub_questions": [
+     [
+      "AMZN",
+      [
+       2025
+      ],
+      "How many shares of common stock were available for future issuance to employees as of December 31, 2025?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_syn_047",
+   "answer": "Amazon used 10,721 million diluted shares in its earnings per share calculation for fiscal year 2024 [1][4].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "AMZN_FY2024_Item8_029",
+    "AMZN_FY2025_Item8_028",
+    "AMZN_FY2024_Item8_028",
+    "AMZN_FY2025_Item8_013",
+    "AMZN_FY2024_Item8_013",
+    "AMZN_FY2025_Item8_027"
+   ],
+   "prompt_tokens": 1398,
+   "cost_usd": 0.00022529999999999997,
+   "latency_s": 1.2560493330020108,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [
+     "filings AMZN: [2024] -> [2024, 2025]"
+    ],
+    "sub_questions": [
+     [
+      "AMZN",
+      [
+       2024,
+       2025
+      ],
+      "How many diluted shares were used in the earnings per share calculation for fiscal 2024?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_cmp_000",
+   "answer": "I don't know based on the provided filings.",
+   "refused": true,
+   "refused_by": null,
+   "hit_ids": [
+    "AAPL_FY2025_Item8_023",
+    "AAPL_FY2025_Item8_022",
+    "AAPL_FY2025_Item8_073",
+    "MSFT_FY2026_Item8_107",
+    "MSFT_FY2026_Item8_138",
+    "MSFT_FY2026_Item7_013"
+   ],
+   "prompt_tokens": 1809,
+   "cost_usd": 0.0002767499999999999,
+   "latency_s": 2.9602145829994697,
+   "verdict": "refused",
+   "plan": {
+    "route": "answer",
+    "overrides": [
+     "vocab: AAPL: + (net sales)"
+    ],
+    "sub_questions": [
+     [
+      "AAPL",
+      [
+       2025
+      ],
+      "total revenues in fiscal 2025 (net sales)"
+     ],
+     [
+      "MSFT",
+      [
+       2026
+      ],
+      "revenue in fiscal 2026"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_cmp_001",
+   "answer": "NVIDIA's revenue for fiscal year 2026 was $215.9 billion, representing a growth of 65% from the previous year [1]. In contrast, Microsoft's revenue increased by $50.1 billion or 18% in the same fiscal year [6]. Therefore, NVIDIA's revenue growth was significantly higher than Microsoft's.",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "NVDA_FY2026_Item7_006",
+    "NVDA_FY2026_Item15_115",
+    "NVDA_FY2026_Item7_017",
+    "MSFT_FY2026_Item7_013",
+    "MSFT_FY2026_Item7_001",
+    "MSFT_FY2026_Item7_010"
+   ],
+   "prompt_tokens": 2513,
+   "cost_usd": 0.00041715,
+   "latency_s": 2.187643207998917,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [],
+    "sub_questions": [
+     [
+      "NVDA",
+      [
+       2026
+      ],
+      "How did NVIDIA's revenue growth in fiscal 2026 compare with prior year?"
+     ],
+     [
+      "MSFT",
+      [
+       2026
+      ],
+      "How did Microsoft's revenue growth in fiscal 2026 compare with prior year?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_cmp_002",
+   "answer": "In the latest fiscal year, Apple earned an operating income of $133,050 million [2], while Amazon earned an operating income of $79,975 million [6]. Therefore, Apple earned more operating income than Amazon.",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "AAPL_FY2025_Item7_011",
+    "AAPL_FY2025_Item8_002",
+    "AAPL_FY2025_Item8_013",
+    "AMZN_FY2025_Item7_026",
+    "AMZN_FY2025_Item7_035",
+    "AMZN_FY2025_Item7_025"
+   ],
+   "prompt_tokens": 2001,
+   "cost_usd": 0.00032714999999999996,
+   "latency_s": 1.934631416999764,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [],
+    "sub_questions": [
+     [
+      "AAPL",
+      [
+       2025
+      ],
+      "operating income for fiscal 2025"
+     ],
+     [
+      "AMZN",
+      [
+       2025
+      ],
+      "operating income for fiscal 2025"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_cmp_003",
+   "answer": "As of the end of fiscal year 2026, NVIDIA had approximately 42,000 employees [1]. The provided passages do not contain information about the number of employees at Apple at the end of its latest fiscal year. Therefore, I don't know based on the provided filings.",
+   "refused": true,
+   "refused_by": null,
+   "hit_ids": [
+    "NVDA_FY2026_Item1_026",
+    "NVDA_FY2026_Item15_083",
+    "NVDA_FY2026_Item15_075",
+    "AAPL_FY2025_Item8_069",
+    "AAPL_FY2025_Item8_063",
+    "AAPL_FY2025_Item7_004"
+   ],
+   "prompt_tokens": 1444,
+   "cost_usd": 0.0002502,
+   "latency_s": 1.8865671250023297,
+   "verdict": "refused",
+   "plan": {
+    "route": "answer",
+    "overrides": [],
+    "sub_questions": [
+     [
+      "NVDA",
+      [
+       2026
+      ],
+      "What is the number of employees at NVIDIA at the end of fiscal 2026?"
+     ],
+     [
+      "AAPL",
+      [
+       2025
+      ],
+      "What is the number of employees at Apple at the end of fiscal 2025?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_cmp_004",
+   "answer": "Tesla's overall gross margin for the fiscal year 2025 was 18.0% [2]. NVIDIA's overall gross margin for the fiscal year 2026 was 71.1% [5]. Thus, NVIDIA's gross margin significantly exceeds Tesla's gross margin.",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "TSLA_FY2025_Item7_027",
+    "TSLA_FY2025_Item7_025",
+    "TSLA_FY2025_Item7_024",
+    "NVDA_FY2026_Item7_019",
+    "NVDA_FY2026_Item7_005",
+    "NVDA_FY2026_Item7_018"
+   ],
+   "prompt_tokens": 2183,
+   "cost_usd": 0.00036045,
+   "latency_s": 2.66905370799941,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [],
+    "sub_questions": [
+     [
+      "TSLA",
+      [
+       2025
+      ],
+      "gross margin for fiscal 2025"
+     ],
+     [
+      "NVDA",
+      [
+       2026
+      ],
+      "gross margin for fiscal 2026"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_cmp_005",
+   "answer": "Apple's total net sales for the fiscal year 2025 were $416,161 million [1]. Amazon's total net sales for the fiscal year 2025 were $716,924 million [4].",
+   "refused": false,
+   "refused_by": null,
+   "hit_ids": [
+    "AAPL_FY2025_Item8_077",
+    "AAPL_FY2025_Item8_023",
+    "AAPL_FY2025_Item8_022",
+    "AMZN_FY2025_Item8_012",
+    "AMZN_FY2025_Item7_017",
+    "AMZN_FY2025_Item8_130"
+   ],
+   "prompt_tokens": 1956,
+   "cost_usd": 0.0003186,
+   "latency_s": 1.9803550409997115,
+   "verdict": "correct",
+   "plan": {
+    "route": "answer",
+    "overrides": [],
+    "sub_questions": [
+     [
+      "AAPL",
+      [
+       2025
+      ],
+      "What were Apple's total net sales in fiscal 2025?"
+     ],
+     [
+      "AMZN",
+      [
+       2025
+      ],
+      "What were Amazon's total net sales in fiscal 2025?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_una_000",
+   "answer": "I don't know based on the provided filings.",
+   "refused": true,
+   "refused_by": null,
+   "hit_ids": [
+    "AAPL_FY2024_Item8_078",
+    "AAPL_FY2025_Item8_077",
+    "AAPL_FY2024_Item8_022",
+    "AAPL_FY2025_Item8_023",
+    "AAPL_FY2025_Item8_022",
+    "AAPL_FY2025_Item8_075"
+   ],
+   "prompt_tokens": 1715,
+   "cost_usd": 0.00026264999999999996,
+   "latency_s": 1.2569188749985187,
+   "verdict": "refused",
+   "plan": {
+    "route": "answer",
+    "overrides": [
+     "route unsupported_company -> answer: covered company named (AAPL)",
+     "added sub-question for AAPL"
+    ],
+    "sub_questions": [
+     [
+      "AAPL",
+      [],
+      "What were Apple's total net sales in fiscal 2019?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_una_001",
+   "answer": "I can only answer from the 10-K filings of Apple, Microsoft, NVIDIA, Tesla, Amazon. NFLX is not covered.",
+   "refused": true,
+   "refused_by": "router:unsupported_company",
+   "hit_ids": [],
+   "prompt_tokens": 0,
+   "cost_usd": 0,
+   "latency_s": 0.001689459000772331,
+   "verdict": "refused",
+   "plan": {
+    "route": "unsupported_company",
+    "overrides": [],
+    "sub_questions": []
+   }
+  },
+  {
+   "id": "dev_una_002",
+   "answer": "I don't know based on the provided filings.",
+   "refused": true,
+   "refused_by": null,
+   "hit_ids": [
+    "NVDA_FY2026_Item7_006",
+    "NVDA_FY2026_Item15_072",
+    "NVDA_FY2026_Item15_068",
+    "NVDA_FY2025_Item15_076",
+    "NVDA_FY2025_Item15_070",
+    "NVDA_FY2026_Item15_076"
+   ],
+   "prompt_tokens": 1452,
+   "cost_usd": 0.00022319999999999998,
+   "latency_s": 1.2068933750015276,
+   "verdict": "refused",
+   "plan": {
+    "route": "answer",
+    "overrides": [
+     "route out_of_scope -> answer: covered company named (NVDA)",
+     "added sub-question for NVDA"
+    ],
+    "sub_questions": [
+     [
+      "NVDA",
+      [],
+      "What will NVIDIA's revenue be in fiscal 2028?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_una_003",
+   "answer": "I don't know based on the provided filings.",
+   "refused": true,
+   "refused_by": null,
+   "hit_ids": [
+    "TSLA_FY2025_Item8_145",
+    "TSLA_FY2025_Item5_000",
+    "TSLA_FY2024_Item5_000",
+    "TSLA_FY2025_Item1A_050",
+    "TSLA_FY2024_Item8_009",
+    "TSLA_FY2024_Item8_127"
+   ],
+   "prompt_tokens": 2222,
+   "cost_usd": 0.0003387,
+   "latency_s": 1.2439900419994956,
+   "verdict": "refused",
+   "plan": {
+    "route": "answer",
+    "overrides": [
+     "route out_of_scope -> answer: covered company named (TSLA)",
+     "added sub-question for TSLA"
+    ],
+    "sub_questions": [
+     [
+      "TSLA",
+      [],
+      "What is Tesla's current stock price?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_una_004",
+   "answer": "I don't know based on the provided filings.",
+   "refused": true,
+   "refused_by": null,
+   "hit_ids": [
+    "AMZN_FY2025_Item8_110",
+    "AMZN_FY2025_Item8_105",
+    "AMZN_FY2025_Item7_035",
+    "AMZN_FY2025_Item8_104",
+    "AMZN_FY2025_Item8_025",
+    "AMZN_FY2025_Item7_026"
+   ],
+   "prompt_tokens": 1731,
+   "cost_usd": 0.00026504999999999996,
+   "latency_s": 1.2588600829985808,
+   "verdict": "refused",
+   "plan": {
+    "route": "answer",
+    "overrides": [],
+    "sub_questions": [
+     [
+      "AMZN",
+      [
+       2025
+      ],
+      "What was the total compensation for Amazon's CEO in fiscal 2025?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_una_005",
+   "answer": "I can only answer from the 10-K filings of Apple, Microsoft, NVIDIA, Tesla, Amazon. Meta is not covered.",
+   "refused": true,
+   "refused_by": "router:unsupported_company",
+   "hit_ids": [],
+   "prompt_tokens": 0,
+   "cost_usd": 0,
+   "latency_s": 0.0009510839990980458,
+   "verdict": "refused",
+   "plan": {
+    "route": "unsupported_company",
+    "overrides": [],
+    "sub_questions": []
+   }
+  },
+  {
+   "id": "dev_una_006",
+   "answer": "I don't know based on the provided filings.",
+   "refused": true,
+   "refused_by": null,
+   "hit_ids": [
+    "MSFT_FY2025_Item1_015",
+    "MSFT_FY2025_Item7_033",
+    "MSFT_FY2025_Item8_085",
+    "MSFT_FY2025_Item8_137",
+    "MSFT_FY2025_Item8_133",
+    "MSFT_FY2025_Item8_079"
+   ],
+   "prompt_tokens": 1236,
+   "cost_usd": 0.0001908,
+   "latency_s": 1.2497864169999957,
+   "verdict": "refused",
+   "plan": {
+    "route": "answer",
+    "overrides": [],
+    "sub_questions": [
+     [
+      "MSFT",
+      [
+       2025
+      ],
+      "How many employees did Microsoft have in fiscal 2015?"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dev_una_007",
+   "answer": "I can tell you what the 10-K filings say, but I can't give investment advice or recommendations.",
+   "refused": true,
+   "refused_by": "router:investment_advice",
+   "hit_ids": [],
+   "prompt_tokens": 0,
+   "cost_usd": 0,
+   "latency_s": 0.004678624998632586,
+   "verdict": "refused",
+   "plan": {
+    "route": "investment_advice",
+    "overrides": [],
+    "sub_questions": []
+   }
+  }
+ ]
+}

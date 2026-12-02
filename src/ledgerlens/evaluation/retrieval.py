@@ -14,7 +14,8 @@ from ledgerlens.embeddings import Embedder
 from ledgerlens.evaluation import labels
 from ledgerlens.evaluation.metrics import METRICS, bootstrap_ci
 from ledgerlens.ingest.chunking import count_tokens
-from ledgerlens.ingest.edgar import Filing
+from ledgerlens.ingest.edgar import Edgar, Filing
+from ledgerlens.ingest.pipeline import ingest_filings
 from ledgerlens.retrieval.retriever import Retriever
 from ledgerlens.workspace import Workspace
 
@@ -33,6 +34,16 @@ def eval_workspace() -> Workspace:
 def eval_embedder(provider: str) -> Embedder:
     # openai is the reproduction of rag-mastery's numbers: served from the copied cache only, never the API
     return Embedder(provider, EMBED_MODELS[provider], offline=provider == "openai")
+
+
+def setup_eval_index(provider: str, log=print) -> tuple[Workspace, Embedder]:
+    """The pinned eval corpus, indexed for this embedder (idempotent: a no-op once built)."""
+    ws, embedder = eval_workspace(), eval_embedder(provider)
+    log(f"eval corpus -> {ws.root} ({embedder.model}{', offline cache' if embedder.offline else ''})")
+    results = ingest_filings(corpus_filings(), ws, embedder, Edgar() if config.SEC_USER_AGENT else None, log=log)
+    if any(r.action != "skipped" for r in results):
+        ws.reopen_store()  # search what later runs will see (see Workspace.reopen_store)
+    return ws, embedder
 
 
 def corpus_filings(path: Path | None = None) -> list[Filing]:

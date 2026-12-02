@@ -1,0 +1,18 @@
+{
+ "split": "dev",
+ "pipeline": "P5 structctx350",
+ "source": "rag-mastery phase5_advanced_indexing/results/dev_summary.json",
+ "metrics": {
+  "correct": 0.8703703703703703,
+  "correct_ci": [
+   0.7777777777777778,
+   0.9444444444444444
+  ],
+  "refused_ok": 1.0,
+  "false_refusals": 5,
+  "faithfulness": 0.9693877551020408,
+  "prompt_tokens": 2017.542372881356,
+  "latency_p50_s": 1.4766893749983865,
+  "cost_per_q": 0.00030436209677419356
+ }
+}
