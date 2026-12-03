@@ -24,7 +24,7 @@ ask:     request ─► rate limit ─► input guardrails ─► cache ─► p
 | `agent` | ReAct agent with budgets, and the router |
 | `guardrails` | injection, PII, moderation, grounding checks |
 | `platform` | cache, limits, access control, resilience, telemetry |
-| `api` / `ui` | FastAPI + SSE, Streamlit |
+| `api` / `ui` | FastAPI + SSE; Streamlit chat and operations dashboard |
 
 ## Quick start
 
@@ -35,7 +35,20 @@ uv run pytest
 uv run ledgerlens ingest AAPL MSFT NVDA TSLA AMZN --years 2
 uv run ledgerlens ask "Compare the total revenue growth of Microsoft and Amazon in their latest fiscal year."
 uv run ledgerlens serve    # the API on :8000 (demo keys in users.example.json)
+uv run ledgerlens ui       # the UI on :8501 (talks to the API at API_URL)
 ```
+
+## UI
+
+A Streamlit client of the API, with two pages:
+
+- **Ask**: a chat. The route, the agent's tool calls and the answer stream in as they happen; every `[n]` links to
+  its source card (filing on SEC EDGAR, the passage on demand); badges show whether every number and citation was
+  matched to the sources, computed figures, fallbacks and cache hits; thumbs up/down go to `/feedback`. The sidebar
+  switches between the demo users (ticker access, rate limit, budget) and answer modes.
+- **Operations**: from the traces, feedback and online-eval scores (`platform/dashboard.py`): latency and time to
+  first token p50/p95, latency and spend per stage, outcomes, grounding-check pass rate, fallbacks, cache hits, route
+  mix, drift of the best rerank score (PSI, recent window vs before), thumbs-down answers, low faithfulness scores.
 
 ## API
 

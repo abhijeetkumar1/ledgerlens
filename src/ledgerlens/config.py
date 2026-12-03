@@ -39,6 +39,10 @@ ONLINE_EVAL_RATE = float(os.getenv("ONLINE_EVAL_RATE", "0.1"))  # share of answe
 WRITE_TRACES = os.getenv("WRITE_TRACES", "1") == "1"        # JSONL traces under data/traces
 OTEL_EXPORT = os.getenv("OTEL_EXPORT", "1") == "1"          # OTel spans (Phoenix if listening + data/otel)
 
+# The Streamlit UI is a client of the API
+API_URL = os.getenv("API_URL", "http://localhost:8000")
+UI_API_KEY = os.getenv("UI_API_KEY", "")                    # empty = pick a demo key in the UI
+
 QDRANT_URL = os.getenv("QDRANT_URL", "")          # empty = embedded local store under data/qdrant
 PHOENIX_ENDPOINT = os.getenv("PHOENIX_COLLECTOR_ENDPOINT", "http://localhost:6006")
 SEC_USER_AGENT = os.getenv("SEC_USER_AGENT", "")  # SEC requires "Name email"

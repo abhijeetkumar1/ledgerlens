@@ -219,6 +219,15 @@ def cmd_eval_online(args) -> None:
             print(f"  {r['trace_id']} [{r['route']}] {r['faithfulness']:.2f}: {'; '.join(r['unsupported'])[:160]}")
 
 
+def cmd_ui(args) -> None:
+    import subprocess
+    from pathlib import Path
+
+    app = Path(__file__).parent / "ui" / "app.py"
+    subprocess.run([sys.executable, "-m", "streamlit", "run", str(app), "--server.port", str(args.port),
+                    "--server.headless", "true", "--browser.gatherUsageStats", "false"], check=False)
+
+
 def cmd_serve(args) -> None:
     import uvicorn
     uvicorn.run("ledgerlens.api.app:app", host=args.host, port=args.port, workers=args.workers)
@@ -327,6 +336,10 @@ def main() -> None:
     p.add_argument("--port", type=int, default=8000)
     p.add_argument("--workers", type=int, default=1, help="processes; each loads its own index and models")
     p.set_defaults(fn=cmd_serve)
+
+    p = sub.add_parser("ui", help="run the Streamlit UI (Ask + Operations); needs the API (API_URL)")
+    p.add_argument("--port", type=int, default=8501)
+    p.set_defaults(fn=cmd_ui)
     args = parser.parse_args()
     if getattr(args, "judge", "unset") is None:
         from ledgerlens import config

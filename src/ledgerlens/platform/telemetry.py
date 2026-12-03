@@ -36,6 +36,9 @@ SPAN_KIND = {"plan": "CHAIN", "retrieve": "RETRIEVER", "rerank": "RERANKER", "ge
              "access_check": "GUARDRAIL", "access_violation": "GUARDRAIL", "output_checks": "GUARDRAIL",
              "spend_check": "GUARDRAIL", "moderation": "GUARDRAIL", "cache_lookup": "CHAIN", "route": "CHAIN", "agent": "AGENT",
              "agent_step": "LLM", "finalize": "LLM", "output_check": "GUARDRAIL", "tool_refused": "GUARDRAIL"}
+# spans whose cost_usd is the total of their child spans (the agent run = its agent_step + finalize calls): not
+# summed again
+TOTAL_SPANS = {"agent"}
 RENAME = {"input_tokens": "gen_ai.usage.input_tokens", "output_tokens": "gen_ai.usage.output_tokens",
           "model": "gen_ai.request.model"}
 
@@ -170,7 +173,7 @@ def record_metrics(record: dict) -> None:
     CACHE.labels(a.get("cache") or "miss").inc()
     for s in record["spans"]:
         STAGE.labels(s["name"]).observe(s.get("duration_ms", 0) / 1000)
-        if s["attrs"].get("cost_usd"):
+        if s["attrs"].get("cost_usd") and s["name"] not in TOTAL_SPANS:
             COST.labels(s["name"]).inc(s["attrs"]["cost_usd"])
         for k, d in (("input_tokens", "input"), ("output_tokens", "output")):
             if s["attrs"].get(k):

@@ -90,7 +90,8 @@ class Response:
 def source(n: int, h: dict) -> dict:
     m = h["meta"]
     return {"n": n, "id": h["id"], "ticker": m["ticker"], "fiscal_year": m["fiscal_year"], "item": m["item"],
-            "section": m.get("section", ""), "url": m.get("url", ""), "score": round(float(h.get("score", 0.0)), 3)}
+            "section": m.get("section", ""), "url": m.get("url", ""), "score": round(float(h.get("score", 0.0)), 3),
+            "text": h["text"]}
 
 
 class Service:
@@ -140,6 +141,12 @@ class Service:
         held: list[str] = []
         modfut: Future | None = None
 
+        def out(kind: str, data: dict) -> None:
+            """To the client: the first token's time is what a user feels as latency (TTFT)."""
+            if kind == "token" and "ttft_ms" not in tr.attrs:
+                tr.set(ttft_ms=tr.record()["duration_ms"])
+            emit(kind, data)
+
         def send(kind: str, data: dict) -> None:
             if cancel is not None and cancel.is_set():
                 raise Cancelled
@@ -150,7 +157,7 @@ class Service:
             if buffer and kind in ("token", "reset"):  # held back until the checks have run
                 held.clear() if kind == "reset" else held.append(data["text"])
                 return
-            emit(kind, data)
+            out(kind, data)
 
         def moderation_verdict() -> None:
             """Wait for the moderation call started with the request; refuse if it flagged the question."""
@@ -180,9 +187,9 @@ class Service:
                                        "pii_redacted": inp.pii})
                     tr.set(outcome="answered", cached_from=hit["trace_id"])
                     if emit:
-                        emit("sources", {"sources": resp.sources})
-                        emit("token", {"text": resp.answer})
-                        emit("checks", resp.checks or {})
+                        out("sources", {"sources": resp.sources})
+                        out("token", {"text": resp.answer})
+                        out("checks", resp.checks or {})
                     return resp
             else:
                 resp.cache = "off"
@@ -213,9 +220,9 @@ class Service:
             if buffer:
                 send_now = resp.answer if withheld else "".join(held)
                 if emit and send_now:
-                    emit("token", {"text": send_now})
+                    out("token", {"text": send_now})
             if emit and resp.checks is not None:
-                emit("checks", {**resp.checks, "withheld": withheld})
+                out("checks", {**resp.checks, "withheld": withheld})
             if self.s.cache and self._cacheable(a):
                 self.cache.put(inp.redacted, cache_scope, {k: v for k, v in resp.to_dict().items()
                                                             if k not in ("latency_ms", "cache", "pii_redacted")})
