@@ -167,6 +167,8 @@ def cmd_eval_agent(args) -> None:
     items = agentic.items(args.split)
     if args.save_baseline and args.mode != "regrade":
         raise SystemExit("--save-baseline: only --mode regrade records a baseline (graded FIXED answers)")
+    if args.split == "test3" and (args.mode != "live" or args.save_baseline):
+        raise SystemExit("test3 is held out: live runs only, reported once, never a baseline")
     if args.mode == "regrade":
         if not agentic.fixture_path(args.pipeline, args.split).exists():
             raise SystemExit(f"no recorded {args.pipeline} answers for {args.split}")
@@ -174,7 +176,7 @@ def cmd_eval_agent(args) -> None:
     else:
         generator = args.generator or config.CHAT_MODEL
         pipe = agentic.eval_hybrid(generator)
-        mode = "auto" if args.pipeline == "hybrid" else "agent"
+        mode = {"hybrid": "auto", "agent": "agent", "pipeline": "pipeline"}[args.pipeline]
         print(f"answering {len(items)} {args.split} questions ({args.pipeline}, {generator})...")
         rows = agentic.run(pipe, items, mode)
     print(f"grading with {args.judge}...")
@@ -189,6 +191,9 @@ def cmd_eval_agent(args) -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(rows, indent=1))
     print(f"\nanswers and verdicts -> {out.relative_to(config.ROOT)}")
+    if args.split == "test3":
+        print("test3 is held out: no gate (compare runs with scripts/compare_runs.py)")
+        return
     compare = agentic.compare_tolerant if args.mode == "live" else e2e.compare_exact
     record = {"split": args.split, "pipeline": f"rag-mastery Phase 6 {args.pipeline} recorded answers",
               "judge": args.judge, "generator": generator, "metrics": summary}
@@ -266,8 +271,8 @@ def main() -> None:
     e.set_defaults(fn=cmd_eval_routing)
 
     e = ev.add_parser("agent", help="agent / hybrid answers (golden + multi-hop) graded by an LLM judge vs the baseline")
-    e.add_argument("--pipeline", choices=["hybrid", "agent"], default="hybrid",
-                   help="hybrid: the router picks per question; agent: every question goes to the agent")
+    e.add_argument("--pipeline", choices=["hybrid", "agent", "pipeline"], default="hybrid",
+                   help="hybrid: the router picks per question; agent / pipeline: every question goes there")
     e.add_argument("--mode", choices=["regrade", "live"], default="live",
                    help="regrade: rag-mastery's recorded answers (sets the baseline); live: ours (API calls)")
     e.add_argument("--split", default="dev", choices=["dev", "test3"])

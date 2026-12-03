@@ -65,6 +65,12 @@ The router reads the plan the pipeline already made (≥ 3 sub-questions, or agg
 | agent on every question | 0.88 | 6/6 | 0.85 | 0.0013 |
 | hybrid (router) | **0.90** | **6/6** | **0.96** | **0.0006** |
 
+**Held-out test (test3, 46 answerable + 5 unanswerable, pre-registered as hybrid vs pipeline, run once):** hybrid 0.870
+vs pipeline 0.804, paired difference +0.065 (95% CI [+0.000, +0.152], P(diff ≤ 0) = 0.049), all of it on multi-hop
+questions (5/6 vs 2/6; single-fact slices identical), at 1.45× the cost per question
+(`eval/test3_hybrid_vs_pipeline.json`, `scripts/compare_runs.py`). The remaining multi-hop miss read the right rows
+from the wrong fiscal-year column, which the numeric check can't see (the numbers are in the passages).
+
 \* on the passages the answer cites. The agent is enforced in code, not in the prompt: step, tool-call, token and
 dollar budgets (checked before each call, with room for a final answer), a tool allowlist, loop detection, one
 self-correction round when the answer has numbers its passages don't contain, and a finalize step that answers from
