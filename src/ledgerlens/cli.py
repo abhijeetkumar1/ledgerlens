@@ -49,7 +49,7 @@ def cmd_ask(args) -> None:
         elif e["node"] == "finalize":
             print(f"  agent stopped: {e['stop_reason']}")
 
-    r = Service(build_pipeline(args.index, args.k)).ask(args.question, mode=args.mode, on_event=progress)
+    r = Service(build_pipeline(args.index, args.k)).ask(args.question, mode=args.mode, emit=lambda k, d: progress(d) if k == "step" else None)
     telemetry.flush()
     print(f"\n{r.answer}\n")
     if r.route:
@@ -201,6 +201,29 @@ def cmd_eval_agent(args) -> None:
           args.save_baseline)
 
 
+def cmd_eval_online(args) -> None:
+    from ledgerlens.evaluation import online
+
+    todo, n_queue, n_done = online.pending(args.max)
+    tokens, usd = online.estimate(todo, args.judge)
+    print(f"queue {n_queue}, already judged {n_done}, to judge now {len(todo)}: ~{tokens:,} input tokens "
+          f"(~${usd:.3f} at {args.judge} list prices)")
+    if args.dry_run or not todo:
+        return
+    rows = online.judge_queue(todo, args.judge)
+    if rows:
+        low = [r for r in rows if r["faithfulness"] < 1]
+        print(f"judged {len(rows)}: mean faithfulness {sum(r['faithfulness'] for r in rows) / len(rows):.2f}; "
+              f"below 1.0: {len(low)}")
+        for r in low:
+            print(f"  {r['trace_id']} [{r['route']}] {r['faithfulness']:.2f}: {'; '.join(r['unsupported'])[:160]}")
+
+
+def cmd_serve(args) -> None:
+    import uvicorn
+    uvicorn.run("ledgerlens.api.app:app", host=args.host, port=args.port, workers=args.workers)
+
+
 def _gate(path, out: dict, compare, save: bool) -> None:
     """Record `out` as the baseline, or compare with the stored one and exit 1 on any difference."""
     if save:
@@ -293,14 +316,22 @@ def main() -> None:
     e.add_argument("--save-baseline", action="store_true", help="regrade only: record the judge's baseline")
     e.set_defaults(fn=cmd_eval_answers)
 
-    sub.add_parser("serve", help="run the API (not migrated yet)").set_defaults(fn=None)
+    e = ev.add_parser("online", help="judge the sampled production answers' faithfulness (reference-free, batch)")
+    e.add_argument("--dry-run", action="store_true", help="show the queue and the estimated cost, call nothing")
+    e.add_argument("--max", type=int, default=100)
+    e.add_argument("--judge", default=None, help="default: JUDGE_MODEL")
+    e.set_defaults(fn=cmd_eval_online)
+
+    p = sub.add_parser("serve", help="run the API (FastAPI + SSE)")
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=8000)
+    p.add_argument("--workers", type=int, default=1, help="processes; each loads its own index and models")
+    p.set_defaults(fn=cmd_serve)
     args = parser.parse_args()
     if getattr(args, "judge", "unset") is None:
         from ledgerlens import config
 
         args.judge = config.JUDGE_MODEL
-    if args.fn is None:
-        raise SystemExit(f"'{args.cmd}' is not migrated yet")
     from ledgerlens.llm import MissingAPIKey
 
     try:

@@ -22,8 +22,8 @@ from ledgerlens.agent.router import route
 from ledgerlens.answer import prompt
 from ledgerlens.answer.pipeline import Answer, Pipeline
 from ledgerlens.evaluation import end_to_end as e2e
+from ledgerlens.evaluation.judges import cited_passages
 from ledgerlens.evaluation.retrieval import golden
-from ledgerlens.guardrails.output import CITE_RE
 
 PIPELINES = ("hybrid", "agent")
 # the pipeline-only tolerances, plus multi-hop: may not lose more than one of the six questions
@@ -94,11 +94,6 @@ def relations_diff(edges: list[dict]) -> list[str]:
 
 
 # ---------------------------------------------------------------- answers
-def cited_passages(text: str, hits: list[dict]) -> list[str]:
-    cited = sorted({int(n) for n in CITE_RE.findall(text) if 1 <= int(n) <= len(hits)})
-    return [e2e.source_line(h) for h in ([hits[n - 1] for n in cited] or hits)]
-
-
 def _row(x: dict, a: Answer, latency_s: float) -> dict:
     ag = a.agent or {}
     return {"id": x["id"], "answer": a.text, "refused": a.refused or prompt.is_router_refusal(a.text),

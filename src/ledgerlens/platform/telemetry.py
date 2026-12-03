@@ -34,7 +34,7 @@ _lock = threading.Lock()
 SPAN_KIND = {"plan": "CHAIN", "retrieve": "RETRIEVER", "rerank": "RERANKER", "generate": "LLM",
              "input_checks": "GUARDRAIL", "injection_scan": "GUARDRAIL", "relevance_floor": "GUARDRAIL",
              "access_check": "GUARDRAIL", "access_violation": "GUARDRAIL", "output_checks": "GUARDRAIL",
-             "spend_check": "GUARDRAIL", "cache_lookup": "CHAIN", "route": "CHAIN", "agent": "AGENT",
+             "spend_check": "GUARDRAIL", "moderation": "GUARDRAIL", "cache_lookup": "CHAIN", "route": "CHAIN", "agent": "AGENT",
              "agent_step": "LLM", "finalize": "LLM", "output_check": "GUARDRAIL", "tool_refused": "GUARDRAIL"}
 RENAME = {"input_tokens": "gen_ai.usage.input_tokens", "output_tokens": "gen_ai.usage.output_tokens",
           "model": "gen_ai.request.model"}
@@ -158,6 +158,7 @@ COST = Counter("rag_cost_usd_total", "LLM spend in USD (list prices)", ["stage"]
 TOKENS = Counter("rag_tokens_total", "LLM tokens", ["direction"], registry=REGISTRY)
 CACHE = Counter("rag_cache_total", "Response cache lookups", ["result"], registry=REGISTRY)
 GUARDRAIL = Counter("rag_guardrail_total", "Guardrail outcomes", ["check", "result"], registry=REGISTRY)
+FEEDBACK = Counter("rag_feedback_total", "User feedback on answers", ["rating"], registry=REGISTRY)
 DEGRADED = Counter("rag_degraded_total", "Requests served with a fallback", ["dependency"], registry=REGISTRY)
 
 

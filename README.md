@@ -34,7 +34,45 @@ cp .env.example .env    # fill in OPENAI_API_KEY and SEC_USER_AGENT (or LLM_PROV
 uv run pytest
 uv run ledgerlens ingest AAPL MSFT NVDA TSLA AMZN --years 2
 uv run ledgerlens ask "Compare the total revenue growth of Microsoft and Amazon in their latest fiscal year."
+uv run ledgerlens serve    # the API on :8000 (demo keys in users.example.json)
 ```
+
+## API
+
+| Endpoint | |
+|---|---|
+| `POST /ask` | `{"question", "mode": "auto\|pipeline\|agent"}` → the answer, numbered sources, checks, route, cost, trace id. Refusals carry their status (403 access, 422 input, 429 rate or spend limit) |
+| `POST /ask/stream` | Server-Sent Events: `meta` → `route` → `step`* (agent progress) → `sources` → `token`* → `checks` → `done` \| `error` |
+| `POST /feedback` | thumbs up/down and a comment on a `trace_id` |
+| `GET /health`, `/ready` | liveness; readiness (503 while the index and models load, then breaker states) |
+| `GET /metrics` | Prometheus |
+
+Auth is an `X-API-Key` mapped to a user (ticker allowlist, requests/minute, $/day; `USERS_FILE`). Answers stream as
+they are generated, then the grounding checks' verdict follows (`GUARDRAIL_MODE=post`); `buffer` holds the answer
+until it is checked, and `GUARDRAIL_ON_FAIL=withhold` replaces one that fails. A client that disconnects cancels its
+request: the OpenAI stream is closed, so nobody pays for tokens no one reads.
+
+```bash
+curl -N localhost:8000/ask/stream -H 'X-API-Key: demo-key-all' -H 'Content-Type: application/json' \
+     -d '{"question": "What was Microsoft total revenue in fiscal 2026?"}'
+```
+
+Load test (`scripts/load_test.py`: the real server, stub LLM streaming at gpt-4o-mini's pace, golden dev questions;
+`eval/load_test.json`):
+
+| concurrency | req/s | p50 | p95 | time to first token p50 / p95 |
+|---|---|---|---|---|
+| 1 | 0.62 | 1.56 s | 2.18 s | 0.39 s / 0.48 s |
+| 4 | 2.11 | 1.78 s | 2.42 s | 0.42 s / 0.73 s |
+| 16 | 2.66 | 5.16 s | 7.30 s | 3.81 s / 6.22 s |
+| 4, buffer mode | 2.08 | 1.78 s | 2.61 s | 1.78 s / 2.61 s |
+
+Throughput levels off near 2.7 req/s: the cross-encoder runs one batch at a time (a lock: concurrent inference on
+the Apple GPU crashed rag-mastery's server), so above ~4 concurrent requests the extra ones queue. Asking the same
+questions again is served from the exact cache (17 of 20; the other 3 weren't clean answers, so weren't cached);
+asking duplicates at the same moment gets no hits (a cache stampede). The real planner call (~0.5-4 s) and a real
+model's first token (~0.3-0.7 s) come on top; moderation runs in parallel with planning and retrieval and in a real
+request its wait was 0 ms.
 
 ## Regression gates
 
@@ -50,6 +88,7 @@ planner outputs and judge verdicts copied out of its caches (`scripts/seed_eval_
 | `ledgerlens eval answers --mode live` | our answers (`CHAT_MODEL`) graded by `JUDGE_MODEL`, with tolerances |
 | `ledgerlens eval routing` | the router's decision for every dev question vs rag-mastery's recorded Hybrid run, and the relation graph re-extracted on the eval corpus vs the recorded one (offline), exact |
 | `ledgerlens eval agent --pipeline hybrid\|agent` | golden + multi-hop dev questions: `--mode regrade` grades rag-mastery's recorded Phase 6 answers (the baseline), `--mode live` ours, with tolerances |
+| `ledgerlens eval online [--dry-run]` | not a gate: judges the faithfulness of the sampled production answers (`ONLINE_EVAL_RATE`), reference-free, as a batch |
 | `ledgerlens eval guardrails` | PII precision/recall and corpus false positives, injection detection on planted attacks and corpus false positives, output checks on the recorded answers plus a +7% tamper test, access pre-filter and post-check, cache scope isolation (no API calls), exact |
 
 ## Pipeline or agent
@@ -78,7 +117,7 @@ the evidence so far when a limit is hit. Its tools are scoped to the user's tick
 
 ## Guardrails and platform
 
-Every `ledgerlens ask` goes through `ledgerlens.service.Service`, the path the API will use:
+Every `ledgerlens ask` and every API request goes through `ledgerlens.service.Service`:
 
 | Layer | Behaviour |
 |---|---|
@@ -89,4 +128,5 @@ Every `ledgerlens ask` goes through `ledgerlens.service.Service`, the path the A
 | Limits | per-user rate limit (token bucket) and daily spend limit (reserved from a pre-call estimate, settled with the actual cost) |
 | Resilience | circuit breakers: planner → rule-based plan, query embedding → BM25 only, generation → extractive answer |
 | Output | every `[n]` must exist, every number must appear in a cited passage or be derivable from it (warn, not block) |
+| Feedback, online eval | thumbs up/down per trace; a sample of answers queued (PII-redacted) for the faithfulness judge, run as a batch |
 | Telemetry | JSONL traces (`data/traces`), OpenTelemetry spans to Phoenix when one listens at `PHOENIX_COLLECTOR_ENDPOINT` (e.g. `docker run -p 6006:6006 arizephoenix/phoenix`) plus `data/otel/spans.jsonl`, Prometheus metrics |

@@ -13,6 +13,18 @@ from ledgerlens.guardrails.output import CITE_RE
 from ledgerlens.llm import LLM, Usage
 
 
+def source_line(h: dict) -> str:
+    """A passage as the faithfulness judge sees it: with the source line the generator saw."""
+    m = h["meta"]
+    return f"{m['ticker']} 10-K FY{m['fiscal_year']}, {m['item']}: {m['section']}\n{h['text']}"
+
+
+def cited_passages(text: str, hits: list[dict]) -> list[str]:
+    """The passages an answer cites (all of them if it cites none), for the faithfulness judge."""
+    cited = sorted({int(n) for n in CITE_RE.findall(text) if 1 <= int(n) <= len(hits)})
+    return [source_line(h) for h in ([hits[n - 1] for n in cited] or hits)]
+
+
 def number_matches(ref: str, answer: str) -> bool:
     """Does the answer state the reference number, allowing millions→billions and rounding?
     ref "416,161" (millions) matches "416,161", "$416.2 billion"; ref "18.0" (%) matches "18%"."""

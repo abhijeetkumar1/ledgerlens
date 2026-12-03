@@ -1,5 +1,7 @@
 """Passages -> answer: the LLM with the cited prompt, or (LLM_PROVIDER=stub) an extractive answer."""
+import os
 import re
+import time
 
 from ledgerlens.answer import prompt
 from ledgerlens.llm import LLM, Usage
@@ -8,10 +10,25 @@ _STOP = {"what", "was", "were", "the", "and", "did", "does", "how", "much", "man
          "which", "with", "from", "that", "this", "year", "fiscal", "company", "compare"}
 
 
-def generate(llm: LLM, question: str, hits: list[dict], max_tokens: int | None = None) -> tuple[str, Usage | None]:
+def generate(llm: LLM, question: str, hits: list[dict], max_tokens: int | None = None,
+             on_token=None) -> tuple[str, Usage | None]:
+    """on_token(text): stream the answer as it is written (the stub streams its extractive answer word by word,
+    STUB_TOKEN_MS apart: a stand-in for a real model's pace in load tests)."""
     if llm.stub:
-        return extractive_answer(question, hits), None
+        text = extractive_answer(question, hits)
+        if on_token:
+            stream_words(text, on_token, float(os.getenv("STUB_TOKEN_MS", "0")) / 1000)
+        return text, None
+    if on_token:
+        return llm.chat_stream(prompt.messages(question, hits), on_token, max_tokens)
     return llm.chat(prompt.messages(question, hits), max_tokens)
+
+
+def stream_words(text: str, on_token, delay_s: float = 0.0) -> None:
+    for w in re.findall(r"\S+\s*|\s+", text):
+        if delay_s:
+            time.sleep(delay_s)
+        on_token(w)
 
 
 def _words(text: str) -> set[str]:

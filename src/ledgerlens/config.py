@@ -30,7 +30,14 @@ HF_TOKEN = os.getenv("HF_TOKEN") or None          # only for gated models / high
 MODERATION = os.getenv("MODERATION", "1") == "1"            # OpenAI moderation on the question (free; fails open)
 PII_TO_LLM = os.getenv("PII_TO_LLM", "redact").lower()     # redact | allow: what the LLM sees of PII in a question
 MAX_OUTPUT_TOKENS = int(os.getenv("MAX_OUTPUT_TOKENS", "600"))  # answer length bound = the spend check's reservation
-USERS_FILE = os.getenv("USERS_FILE", "")                    # API users (JSON); empty = the API has no users yet
+USERS_FILE = os.getenv("USERS_FILE", "")                    # API users (JSON); empty = users.example.json (demo keys)
+# Streaming vs output checks: post = stream, then the verdict (low time to first token); buffer = hold the answer
+# until it is checked. GUARDRAIL_ON_FAIL=withhold replaces an answer that fails the checks (sources still shown).
+GUARDRAIL_MODE = os.getenv("GUARDRAIL_MODE", "post").lower()
+GUARDRAIL_ON_FAIL = os.getenv("GUARDRAIL_ON_FAIL", "warn").lower()
+ONLINE_EVAL_RATE = float(os.getenv("ONLINE_EVAL_RATE", "0.1"))  # share of answers queued for the faithfulness judge
+WRITE_TRACES = os.getenv("WRITE_TRACES", "1") == "1"        # JSONL traces under data/traces
+OTEL_EXPORT = os.getenv("OTEL_EXPORT", "1") == "1"          # OTel spans (Phoenix if listening + data/otel)
 
 QDRANT_URL = os.getenv("QDRANT_URL", "")          # empty = embedded local store under data/qdrant
 PHOENIX_ENDPOINT = os.getenv("PHOENIX_COLLECTOR_ENDPOINT", "http://localhost:6006")

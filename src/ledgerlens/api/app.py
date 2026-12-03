@@ -1,0 +1,152 @@
+"""FastAPI service over ledgerlens.service.Service.
+
+Run: uv run ledgerlens serve [--port 8000] [--workers 1]          (LLM_PROVIDER=stub: no OpenAI calls at all)
+
+Endpoints
+  GET  /health        liveness: the process is up (never touches a dependency)
+  GET  /ready         readiness: index loaded, models warm, breaker states. 503 while starting (a load balancer only
+                      routes traffic here once ready)
+  POST /ask           JSON in, JSON out; refusals carry their status (403 access, 422 input, 429 limits)
+  POST /ask/stream    Server-Sent Events: meta, route, step*, sources, token*, reset?, checks, done | error
+  POST /feedback      thumbs up/down (+ comment) on a trace_id
+  GET  /metrics       Prometheus text format
+Auth: header X-API-Key -> a user (USERS_FILE, else users.example.json: demo keys): ticker allowlist, requests/min,
+$/day. The rate limit is checked before any work (429 + Retry-After).
+Streaming: once the stream has started the status is 200, so later refusals and failures arrive as `error` events.
+A client that disconnects cancels its request (Service.stream).
+"""
+import json
+import logging
+import threading
+import time
+from collections.abc import Callable
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Annotated, Literal
+
+import anyio
+from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.responses import JSONResponse, Response
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
+from pydantic import BaseModel, Field
+from sse_starlette.sse import EventSourceResponse
+
+from ledgerlens import config
+from ledgerlens.guardrails.input import MAX_QUESTION_CHARS
+from ledgerlens.platform import telemetry
+from ledgerlens.platform.access import User, load_users
+from ledgerlens.service import Service
+
+log = logging.getLogger("ledgerlens.api")
+
+
+class AskIn(BaseModel):
+    question: str = Field(min_length=3, max_length=MAX_QUESTION_CHARS)
+    mode: Literal["auto", "pipeline", "agent"] = "auto"
+
+
+class FeedbackIn(BaseModel):
+    trace_id: str = Field(pattern=r"^[0-9a-f]{16}$")
+    rating: Literal["up", "down"]
+    comment: str = Field(default="", max_length=2000)
+
+
+def users_file() -> Path:
+    if config.USERS_FILE:
+        return Path(config.USERS_FILE)
+    log.warning("USERS_FILE not set: using users.example.json (public demo keys)")
+    return config.ROOT / "users.example.json"
+
+
+def default_service() -> Service:
+    from ledgerlens.answer.pipeline import build_pipeline
+    return Service(build_pipeline(), users=load_users(users_file()))
+
+
+def create_app(make_service: Callable[[], Service] = default_service) -> FastAPI:
+    state: dict = {"ready": False}
+
+    def start() -> None:
+        # the index, reranker and embedder load in the background: /health answers at once, /ready once loaded
+        t = time.perf_counter()
+        try:
+            svc = make_service()
+            svc.warmup()
+            state.update(svc=svc, ready=True, startup_s=round(time.perf_counter() - t, 2))
+        except Exception as e:  # reported by /ready; the process stays up to say so
+            log.exception("startup failed")
+            state["error"] = f"{type(e).__name__}: {str(e)[:300]}"
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        threading.Thread(target=start, daemon=True, name="startup").start()
+        yield
+        telemetry.flush()
+
+    app = FastAPI(title="LedgerLens", version="0.5", lifespan=lifespan)
+
+    def svc() -> Service:
+        if not state["ready"]:
+            raise HTTPException(503, state.get("error") or "starting up")
+        return state["svc"]
+
+    Svc = Annotated[Service, Depends(svc)]
+
+    def current_user(s: Svc, x_api_key: Annotated[str | None, Header()] = None) -> User:
+        u = s.user(x_api_key)
+        if u is None:
+            raise HTTPException(401, "missing or invalid X-API-Key")
+        return u
+
+    def rate_limited(user: Annotated[User, Depends(current_user)], s: Svc) -> User:
+        wait = s.admit(user)
+        if wait:
+            telemetry.REQUESTS.labels("none", "rate_limited").inc()
+            raise HTTPException(429, f"rate limit: {user.rpm:g} requests/minute",
+                                headers={"Retry-After": str(int(wait) + 1)})
+        return user
+
+    Caller = Annotated[User, Depends(current_user)]
+    Admitted = Annotated[User, Depends(rate_limited)]
+
+    @app.get("/health")
+    def health():
+        return {"status": "ok"}
+
+    @app.get("/ready")
+    def ready(s: Svc):
+        return {"ready": True, "startup_s": state["startup_s"], **s.health()}
+
+    @app.post("/ask")
+    def ask(body: AskIn, user: Admitted, s: Svc):
+        # a plain `def`: FastAPI runs it in a worker thread, the blocking pipeline doesn't block the event loop
+        r = s.ask(body.question, user, body.mode)
+        return JSONResponse(r.to_dict(), status_code=r.http)
+
+    @app.post("/ask/stream")
+    async def ask_stream(body: AskIn, user: Admitted, s: Svc):
+        events = s.stream(body.question, user, body.mode)
+
+        async def sse():
+            try:
+                while (ev := await anyio.to_thread.run_sync(next, events, None)) is not None:
+                    yield {"event": ev["event"], "data": json.dumps(ev["data"], default=str)}
+            finally:
+                events.close()  # the client left (or the stream ended): cancels the request at its next event
+
+        # ping: keeps proxies from closing an idle connection during retrieval and agent steps
+        return EventSourceResponse(sse(), ping=10)
+
+    @app.post("/feedback")
+    def feedback(body: FeedbackIn, user: Caller, s: Svc):
+        s.feedback(body.trace_id, user, body.rating, body.comment)
+        return {"ok": True}
+
+    @app.get("/metrics")
+    def metrics():
+        return Response(generate_latest(telemetry.REGISTRY), media_type=CONTENT_TYPE_LATEST)
+
+    return app
+
+
+app = create_app()

@@ -38,6 +38,11 @@ def takes_temperature(model: str) -> bool:
     return not model.startswith(("gpt-5", "o1", "o3", "o4"))
 
 
+class Cancelled(BaseException):
+    """The client went away mid-request. A BaseException (like GeneratorExit): not a dependency failure, so no
+    `except Exception` (circuit breakers, fallbacks) mistakes it for one and answers anyway."""
+
+
 class LLMCacheMiss(LookupError):
     """offline=True and the structured call isn't in the cache."""
 
@@ -110,6 +115,24 @@ class LLM:
         kw = {"max_tokens": max_tokens} if max_tokens and takes_temperature(self.model) else {}
         resp = self._complete(messages, **kw)
         return resp.choices[0].message.content, Usage(self.model, resp.usage.prompt_tokens, resp.usage.completion_tokens)
+
+    def chat_stream(self, messages: list[dict], on_token, max_tokens: int | None = None) -> tuple[str, Usage]:
+        """chat(), streamed: on_token(text) per delta. on_token may raise (Cancelled: the client left); the OpenAI
+        stream is closed either way, so nobody pays for tokens no one reads."""
+        kw = {"max_tokens": max_tokens} if max_tokens and takes_temperature(self.model) else {}
+        stream = self._complete(messages, stream=True, stream_options={"include_usage": True}, **kw)
+        parts, usage = [], None
+        try:
+            for chunk in stream:
+                if chunk.usage:
+                    usage = chunk.usage
+                if chunk.choices and (delta := chunk.choices[0].delta.content):
+                    parts.append(delta)
+                    on_token(delta)
+        finally:
+            stream.close()
+        u = Usage(self.model, usage.prompt_tokens, usage.completion_tokens) if usage else Usage(self.model)
+        return "".join(parts), u
 
     def cache_key(self, messages: list[dict], schema: dict) -> str:
         """rag-mastery's key; the reasoning effort joins it only when set (it changes the output)."""

@@ -175,7 +175,7 @@ def test_evidence_outside_the_users_scope_withholds_the_agent_answer(ws, tmp_pat
 def test_agent_failure_falls_back_to_the_pipeline_when_resilient(ws, tmp_path, monkeypatch):
     p = pipeline(ws, tmp_path, ScriptedLLM(msg("x")), resilient=True)
     monkeypatch.setattr(p.agent, "ask", lambda *a, **k: 1 / 0)
-    monkeypatch.setattr(p, "generate", lambda q, hits, tr: ("WIDGETCO total revenue was 9,876 million [1].", None))
+    monkeypatch.setattr(p, "generate", lambda q, hits, tr, emit=None: ("WIDGETCO total revenue was 9,876 million [1].", None))
     start_request()
     a = p.ask("Rank WIDG by total revenue", mode="agent")
     assert a.route == "pipeline" and "agent failed (ZeroDivisionError)" in a.route_reason and a.degraded == ["agent"]

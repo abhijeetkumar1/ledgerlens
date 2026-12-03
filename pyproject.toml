@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "beautifulsoup4>=4.15.0",
+    "fastapi>=0.165.0",
     "httpx>=0.29.0",
     "langchain-core>=1.6",
     "langchain-openai>=1.6",
@@ -19,7 +20,9 @@ dependencies = [
     "python-dotenv>=1.2.3",
     "qdrant-client>=1.20.0",
     "sentence-transformers>=6.3.0",
+    "sse-starlette>=3.7.1",
     "tiktoken>=0.14.0",
+    "uvicorn>=0.55.0",
 ]
 
 [project.scripts]

@@ -22,7 +22,13 @@ from pathlib import Path
 from ledgerlens import config
 from ledgerlens.answer import prompt
 from ledgerlens.answer.pipeline import Answer, Pipeline
-from ledgerlens.evaluation.judges import faithfulness_score, judge_correctness, judge_faithfulness, number_matches
+from ledgerlens.evaluation.judges import (
+    faithfulness_score,
+    judge_correctness,
+    judge_faithfulness,
+    number_matches,
+    source_line,
+)
 from ledgerlens.evaluation.metrics import bootstrap_ci
 from ledgerlens.evaluation.retrieval import setup_eval_index
 from ledgerlens.llm import LLM
@@ -71,12 +77,6 @@ def baseline_path(split: str, judge: str) -> Path:
 
 def replay_path(split: str) -> Path:
     return config.EVAL_DIR / f"replay_{split}.json"
-
-
-def source_line(h: dict) -> str:
-    """A passage as the faithfulness judge sees it: with the source line the generator saw."""
-    m = h["meta"]
-    return f"{m['ticker']} 10-K FY{m['fiscal_year']}, {m['item']}: {m['section']}\n{h['text']}"
 
 
 def prompt_tokens(question: str, hits: list[dict]) -> int:

@@ -8,6 +8,10 @@
                      evidence (a violation WITHHOLDS the answer: the agent has read it)
        ─► output checks (citations, numeric grounding, PII not in sources) ─► Answer
 
+emit(kind, data), optional: what a streaming client sees as it happens: "route", "step" (agent progress), "sources"
+(the passages, before generation on the pipeline route), "token" (answer text as generated), "reset" (discard the
+tokens so far: generation failed mid-stream, the fallback answer follows). emit may raise llm.Cancelled.
+
 resilient=False (evaluation): any dependency failure is an error, results are exactly reproducible.
 resilient=True (the service): planner, query embedding and generation sit behind circuit breakers with fallbacks
 (rule_plan, BM25 only, extractive answer); the Answer lists what degraded. The agent needs the LLM at every step and
@@ -19,7 +23,7 @@ from dataclasses import dataclass, field
 
 from ledgerlens.agent.router import route
 from ledgerlens.answer import prompt
-from ledgerlens.answer.generate import extractive_answer, generate
+from ledgerlens.answer.generate import extractive_answer, generate, stream_words
 from ledgerlens.guardrails.injection import detect_injection, scan
 from ledgerlens.guardrails.output import check_answer
 from ledgerlens.guardrails.pii import redact
@@ -122,16 +126,30 @@ class Pipeline:
             sp.update(best_score=round(best, 3) if best is not None else None, blocked=blocked)
         return Passages(hits, quarantined, best, blocked)
 
-    def generate(self, question: str, hits: list[dict], tr: Trace) -> tuple[str, Usage | None]:
+    def generate(self, question: str, hits: list[dict], tr: Trace, emit=None) -> tuple[str, Usage | None]:
         model = "stub" if self.llm.stub else self.llm.model
-        with tr.span("generate", model=model) as sp:
+        streamed = []
+        on_token = None
+        if emit:
+            def on_token(t: str) -> None:
+                streamed.append(t)
+                emit("token", {"text": t})
+
+        def fallback(*_):
+            text = extractive_answer(question, hits)
+            if emit:
+                if streamed:
+                    emit("reset", {"reason": "generation failed"})
+                stream_words(text, lambda t: emit("token", {"text": t}))
+            return text, None
+
+        with tr.span("generate", model=model, streamed=emit is not None) as sp:
             if self.resilient and not self.llm.stub:
                 (text, usage), fell_back = BREAKERS["generate"].call(
-                    generate, lambda *_: (extractive_answer(question, hits), None), self.llm, question, hits,
-                    self.max_output_tokens)
+                    generate, fallback, self.llm, question, hits, self.max_output_tokens, on_token)
                 sp["fallback"] = fell_back
             else:
-                text, usage = generate(self.llm, question, hits, self.max_output_tokens)
+                text, usage = generate(self.llm, question, hits, self.max_output_tokens, on_token)
             if usage:
                 sp.update(input_tokens=usage.input_tokens, output_tokens=usage.output_tokens,
                           cost_usd=usage.cost_usd or 0.0)
@@ -150,10 +168,10 @@ class Pipeline:
     # ------------------------------------------------------------------ the whole request
     def ask(self, question: str, tr: Trace | None = None, user: User | None = None,
             reserve: Callable[[float], None] | None = None, mode: str = "auto",
-            on_event: Callable[[dict], None] | None = None) -> Answer:
+            emit: Callable[[str, dict], None] | None = None) -> Answer:
         """reserve(usd): called with an upper-bound cost right before the expensive LLM work (one generation, or the
         agent's whole budget); may raise (the service's spend check raises a Refusal). mode: auto | pipeline | agent.
-        on_event: agent progress, for streaming."""
+        emit(kind, data): progress for streaming (module docstring)."""
         tr = tr or Trace("ask")
         p = self.plan(question, tr)
 
@@ -176,24 +194,28 @@ class Pipeline:
                 note_degraded("agent")
                 target, why = "pipeline", f"{why}; agent unavailable"
                 sp.update(target=target, reason=why)
+        if emit:
+            emit("route", {"target": target, "reason": why})
         if target == "agent":
             if reserve:
                 reserve(self.agent.limits.max_cost_usd)
                 reserve = None  # the agent's reservation also covers a pipeline fallback
             try:
-                return self._ask_agent(question, tr, user, on_event, done, why)
+                return self._ask_agent(question, tr, user, emit, done, why)
             except Exception as e:
                 if not self.resilient:
                     raise
                 BREAKERS["generate"].failure(e)
                 note_degraded("agent")
                 why = f"{why}; agent failed ({type(e).__name__}), pipeline fallback"
-        return self._ask_pipeline(question, p, tr, user, reserve, done, why)
+                if emit:
+                    emit("route", {"target": "pipeline", "reason": why})
+        return self._ask_pipeline(question, p, tr, user, reserve, done, why, emit)
 
     def _agent_available(self) -> bool:
         return self.agent is not None and not self.llm.stub and (not self.resilient or BREAKERS["generate"].allow())
 
-    def _ask_pipeline(self, question, p, tr, user, reserve, done, why) -> Answer:
+    def _ask_pipeline(self, question, p, tr, user, reserve, done, why, emit=None) -> Answer:
         ps = self.passages(question, p, tr, user)
         if ps.blocked:
             return done(text=prompt.REFUSAL, hits=ps.hits, quarantined=ps.quarantined, refused_by="relevance_floor",
@@ -201,14 +223,16 @@ class Pipeline:
         if reserve and not self.llm.stub:
             _, est = estimate_cost(self.llm.model, prompt.messages(question, ps.hits), self.max_output_tokens or 0)
             reserve(est)
-        text, usage = self.generate(question, ps.hits, tr)
+        if emit:
+            emit("sources", {"hits": ps.hits})
+        text, usage = self.generate(question, ps.hits, tr, emit)
         checks = self.check(text, ps.hits, tr)
         return done(text=text, hits=ps.hits, quarantined=ps.quarantined, generation=usage, checks=checks,
                     refused_by="llm" if prompt.is_refusal(text) else None, route_reason=why)
 
-    def _ask_agent(self, question, tr, user, on_event, done, why) -> Answer:
+    def _ask_agent(self, question, tr, user, emit, done, why) -> Answer:
         allowed = set(user.tickers) if user and user.tickers is not None else None
-        res = self.agent.ask(question, tr, allowed, on_event)
+        res = self.agent.ask(question, tr, allowed, (lambda e: emit("step", e)) if emit else None)
         if self.resilient:
             BREAKERS["generate"].success()
         info = {"stop_reason": res.stop_reason, "self_corrected": res.self_corrected, "tool_sequence": res.tool_sequence,
@@ -219,6 +243,9 @@ class Pipeline:
                 sp.update(dropped=bad, withheld=True)
             return done(text="This answer can't be shown with your access level.", refused_by="access_violation",
                         route="agent", route_reason=why, agent=info, agent_cost_usd=res.cost_usd)
+        if emit:  # the agent's answer arrives whole (its last LLM call isn't streamed)
+            emit("sources", {"hits": res.hits})
+            emit("token", {"text": res.text})
         checks = self.check(res.text, res.hits, tr)
         # the agent's evidence isn't quarantined (it has already read it): flagged passages are reported
         checks["injection_flagged"] = [h["id"] for h in res.hits if detect_injection(h["text"])]
