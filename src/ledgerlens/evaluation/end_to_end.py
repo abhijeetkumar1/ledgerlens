@@ -19,8 +19,6 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date
 from pathlib import Path
 
-import tiktoken
-
 from ledgerlens import config
 from ledgerlens.answer import prompt
 from ledgerlens.answer.pipeline import Answer, Pipeline
@@ -28,6 +26,8 @@ from ledgerlens.evaluation.judges import faithfulness_score, judge_correctness, 
 from ledgerlens.evaluation.metrics import bootstrap_ci
 from ledgerlens.evaluation.retrieval import setup_eval_index
 from ledgerlens.llm import LLM
+from ledgerlens.platform.limits import prompt_tokens as count_prompt_tokens
+from ledgerlens.platform.trace import Trace
 from ledgerlens.query.companies import Catalog
 from ledgerlens.query.planner import Planner
 from ledgerlens.retrieval.retriever import Retriever
@@ -35,7 +35,6 @@ from ledgerlens.retrieval.retriever import Retriever
 EVAL_TODAY = date(2026, 10, 1)
 REPLAY_GENERATOR = "gpt-4o-mini"  # the recorded answers' model
 REPLAY_JUDGE = "gpt-4.1"  # the recorded verdicts' judge
-CHAT_OVERHEAD_TOKENS = 11  # OpenAI chat framing of a system + user prompt: (3 + 1 per message) * 2 + 3
 # metric: (direction, tolerance). higher = may not drop more than tol; lower = may not rise more than tol;
 # factor = may not exceed baseline * tol. From rag-mastery's regression gate.
 RULES = {
@@ -46,7 +45,6 @@ RULES = {
     "latency_p50_s": ("factor", 1.5),
     "cost_per_q": ("factor", 1.5),
 }
-_enc = tiktoken.get_encoding("o200k_base")
 
 
 def eval_pipeline(embed: str = "openai", generator: str = REPLAY_GENERATOR, offline: bool = False,
@@ -82,7 +80,7 @@ def source_line(h: dict) -> str:
 
 
 def prompt_tokens(question: str, hits: list[dict]) -> int:
-    return CHAT_OVERHEAD_TOKENS + sum(len(_enc.encode(m["content"])) for m in prompt.messages(question, hits))
+    return count_prompt_tokens(prompt.messages(question, hits))
 
 
 def _row(x: dict, a: Answer, latency_s: float) -> dict:
@@ -114,7 +112,7 @@ def replay(pipeline: Pipeline, items: list[dict], split: str) -> tuple[list[dict
                     "sub_questions": [[s["ticker"], s["filing_years"], s["question"]] for s in p.sub_questions]}
         if got_plan != r["plan"]:
             bad.append(f"{x['id']} plan: recorded {r['plan']}  now {got_plan}")
-        hits = pipeline.retriever.retrieve_for_plan(x["question"], p.sub_questions, pipeline.k) if p.route == "answer" else []
+        hits = pipeline.passages(x["question"], p, Trace("replay")).hits if p.route == "answer" else []
         if [h["id"] for h in hits] != r["hit_ids"]:
             bad.append(f"{x['id']} passages: recorded {r['hit_ids']}  now {[h['id'] for h in hits]}")
         n_tok = prompt_tokens(x["question"], hits) if hits else 0

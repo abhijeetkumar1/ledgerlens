@@ -16,6 +16,7 @@ from pathlib import Path
 import numpy as np
 
 from ledgerlens import config
+from ledgerlens.llm import MissingAPIKey
 
 _hf_models: dict = {}
 _hf_lock = threading.Lock()  # concurrent encode() calls on Apple's GPU (MPS) crash the process
@@ -54,7 +55,7 @@ class Embedder:
         global _openai_client
         if _openai_client is None:
             if not config.OPENAI_API_KEY:
-                raise SystemExit("EMBED_PROVIDER=openai needs OPENAI_API_KEY in .env")
+                raise MissingAPIKey("EMBED_PROVIDER=openai needs OPENAI_API_KEY in .env")
             from openai import OpenAI
             _openai_client = OpenAI(api_key=config.OPENAI_API_KEY, max_retries=8)
         resp = _openai_client.embeddings.create(model=self.model, input=texts)

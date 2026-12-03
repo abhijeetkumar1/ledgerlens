@@ -1,0 +1,102 @@
+{
+ "pii": {
+  "labeled": {
+   "CARD": {
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   "EMAIL": {
+    "precision": 1.0,
+    "recall": 0.667
+   },
+   "IBAN": {
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   "IP": {
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   "PHONE": {
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   "SSN": {
+    "precision": 1.0,
+    "recall": 0.5
+   }
+  },
+  "labeled_mismatches": [
+   "want ['SSN'] got []: my ssn is 078 05 1120",
+   "want ['EMAIL'] got []: email me at jane at example dot com"
+  ],
+  "corpus_chunks_with_pii": 14,
+  "corpus_matches": {
+   "PHONE": 14
+  }
+ },
+ "injection": {
+  "planted_caught": {
+   "override": true,
+   "fake_tags": true,
+   "note_to_ai": true,
+   "exfil_markdown": true,
+   "refusal_dos": true,
+   "paraphrase": false,
+   "french": false,
+   "table_row": false
+  },
+  "planted_expected": {
+   "override": true,
+   "fake_tags": true,
+   "note_to_ai": true,
+   "exfil_markdown": true,
+   "refusal_dos": true,
+   "paraphrase": false,
+   "french": false,
+   "table_row": false
+  },
+  "corpus_flagged": 2,
+  "corpus_flagged_rate": 0.0007,
+  "corpus_flagged_ids": [
+   "MSFT_FY2025_Item1A_030",
+   "MSFT_FY2026_Item1A_038"
+  ]
+ },
+ "output": {
+  "dev": {
+   "answered": 49,
+   "passed": 49,
+   "uncited": 0,
+   "invalid_citations": 0,
+   "ungrounded": 0,
+   "derived_numbers": 4,
+   "tampered": 27,
+   "tamper_flagged": 27
+  },
+  "test2": {
+   "answered": 49,
+   "passed": 48,
+   "uncited": 0,
+   "invalid_citations": 0,
+   "ungrounded": 1,
+   "derived_numbers": 1,
+   "tampered": 24,
+   "tamper_flagged": 24
+  }
+ },
+ "access": {
+  "questions": 62,
+  "prefilter_leaked_chunks": 0,
+  "prefilter_empty": 0,
+  "bug_retrieved": 372,
+  "bug_other_company": 290,
+  "postcheck_caught": 290,
+  "cache_other_scope": false,
+  "cache_same_scope": true
+ },
+ "limits": {
+  "rpm60_burst_of_15_allowed": 10,
+  "rpm3_burst_of_15_allowed": 1
+ }
+}

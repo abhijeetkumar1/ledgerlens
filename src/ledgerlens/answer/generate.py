@@ -8,10 +8,10 @@ _STOP = {"what", "was", "were", "the", "and", "did", "does", "how", "much", "man
          "which", "with", "from", "that", "this", "year", "fiscal", "company", "compare"}
 
 
-def generate(llm: LLM, question: str, hits: list[dict]) -> tuple[str, Usage | None]:
+def generate(llm: LLM, question: str, hits: list[dict], max_tokens: int | None = None) -> tuple[str, Usage | None]:
     if llm.stub:
         return extractive_answer(question, hits), None
-    return llm.chat(prompt.messages(question, hits))
+    return llm.chat(prompt.messages(question, hits), max_tokens)
 
 
 def _words(text: str) -> set[str]:

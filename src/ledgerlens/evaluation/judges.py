@@ -9,9 +9,8 @@ recorded gpt-4.1 verdicts replay from the cache only if every byte matches).
 import re
 
 from ledgerlens.evaluation.labels import norm_number
+from ledgerlens.guardrails.output import CITE_RE
 from ledgerlens.llm import LLM, Usage
-
-CITE_RE = re.compile(r"\[(\d+)\]")
 
 
 def number_matches(ref: str, answer: str) -> bool:

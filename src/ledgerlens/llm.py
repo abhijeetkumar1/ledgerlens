@@ -58,6 +58,22 @@ _clients: dict = {}
 _lock = threading.Lock()
 
 
+class MissingAPIKey(RuntimeError):
+    """No OPENAI_API_KEY: an ordinary failure, so a circuit breaker can fall back (CLI commands report it and exit)."""
+
+
+def openai_client():
+    """One shared client per process (it pools connections). Retries with backoff honouring retry-after."""
+    with _lock:
+        if "openai" not in _clients:
+            if not config.OPENAI_API_KEY:
+                raise MissingAPIKey("OPENAI_API_KEY is not set (.env), or use LLM_PROVIDER=stub")
+            from openai import OpenAI
+            _clients["openai"] = OpenAI(api_key=config.OPENAI_API_KEY, max_retries=config.OPENAI_MAX_RETRIES,
+                                        timeout=config.OPENAI_TIMEOUT_S)
+        return _clients["openai"]
+
+
 class LLM:
     def __init__(self, model: str = config.CHAT_MODEL, provider: str = config.LLM_PROVIDER, offline: bool = False,
                  cache_dir: Path | None = None, seed_from: Path | None = None, reasoning_effort: str | None = None):
@@ -75,14 +91,7 @@ class LLM:
         return self.provider == "stub"
 
     def _client(self):
-        with _lock:
-            if "openai" not in _clients:
-                if not config.OPENAI_API_KEY:
-                    raise SystemExit("OPENAI_API_KEY is not set (.env), or use LLM_PROVIDER=stub")
-                from openai import OpenAI
-                _clients["openai"] = OpenAI(api_key=config.OPENAI_API_KEY, max_retries=config.OPENAI_MAX_RETRIES,
-                                            timeout=config.OPENAI_TIMEOUT_S)
-            return _clients["openai"]
+        return openai_client()
 
     def _complete(self, messages: list[dict], **kw):
         if self.stub:
@@ -95,8 +104,11 @@ class LLM:
             kw["reasoning_effort"] = self.reasoning_effort
         return self._client().chat.completions.create(model=self.model, messages=messages, **kw)
 
-    def chat(self, messages: list[dict]) -> tuple[str, Usage]:
-        resp = self._complete(messages)
+    def chat(self, messages: list[dict], max_tokens: int | None = None) -> tuple[str, Usage]:
+        """max_tokens bounds the output (and so the cost a spend limit must reserve). Reasoning models count their
+        hidden reasoning in max_completion_tokens, so they get no bound here rather than a truncated answer."""
+        kw = {"max_tokens": max_tokens} if max_tokens and takes_temperature(self.model) else {}
+        resp = self._complete(messages, **kw)
         return resp.choices[0].message.content, Usage(self.model, resp.usage.prompt_tokens, resp.usage.completion_tokens)
 
     def cache_key(self, messages: list[dict], schema: dict) -> str:

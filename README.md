@@ -47,3 +47,19 @@ planner outputs and judge verdicts copied out of its caches (`scripts/seed_eval_
 | `ledgerlens eval answers --mode replay` | planner, passages and prompt vs rag-mastery's recorded test2 run, and its gpt-4.1 grades, exact (offline) |
 | `ledgerlens eval answers --mode regrade` | the recorded answers graded by `JUDGE_MODEL`, exact once cached |
 | `ledgerlens eval answers --mode live` | our answers (`CHAT_MODEL`) graded by `JUDGE_MODEL`, with tolerances |
+| `ledgerlens eval guardrails` | PII precision/recall and corpus false positives, injection detection on planted attacks and corpus false positives, output checks on the recorded answers plus a +7% tamper test, access pre-filter and post-check, cache scope isolation (no API calls), exact |
+
+## Guardrails and platform
+
+Every `ledgerlens ask` goes through `ledgerlens.service.Service`, the path the API will use:
+
+| Layer | Behaviour |
+|---|---|
+| Input | length limit, PII redaction (traces, cache and, with `PII_TO_LLM=redact`, the LLM never see it), OpenAI moderation (free; fails open) |
+| Cache | exact match on the normalized question, keyed by access scope and a version (index, models, prompt); only clean answers are stored. No semantic cache: similar financial questions often have different answers |
+| Access | per-user ticker allowlist, applied as a retrieval pre-filter and checked again after retrieval |
+| Retrieved text | injection scan (quarantine), relevance floor (refuse before the LLM when nothing relevant is found) |
+| Limits | per-user rate limit (token bucket) and daily spend limit (reserved from a pre-call estimate, settled with the actual cost) |
+| Resilience | circuit breakers: planner → rule-based plan, query embedding → BM25 only, generation → extractive answer |
+| Output | every `[n]` must exist, every number must appear in a cited passage or be derivable from it (warn, not block) |
+| Telemetry | JSONL traces (`data/traces`), OpenTelemetry spans to Phoenix when one listens at `PHOENIX_COLLECTOR_ENDPOINT` (e.g. `docker run -p 6006:6006 arizephoenix/phoenix`) plus `data/otel/spans.jsonl`, Prometheus metrics |

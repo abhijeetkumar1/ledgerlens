@@ -1,0 +1,116 @@
+"""Circuit breakers, limits, cache, access helpers, traces and the OTel export. No network."""
+import json
+import time
+
+import pytest
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+from ledgerlens.platform import resilience, telemetry
+from ledgerlens.platform.access import User, denied, load_users, violations
+from ledgerlens.platform.cache import ExactCache, normalize
+from ledgerlens.platform.limits import SpendLimiter, TokenBucket
+from ledgerlens.platform.resilience import CircuitBreaker
+from ledgerlens.platform.trace import Trace
+from ledgerlens.retrieval.retriever import Retriever
+
+
+def test_breaker_opens_falls_back_and_recovers():
+    b, calls = CircuitBreaker("x", threshold=2, cooldown_s=0.05), []
+
+    def fail(v):
+        calls.append(v)
+        raise RuntimeError("down")
+    resilience.start_request()
+    assert b.call(fail, lambda v: f"fb{v}", 1) == ("fb1", True)
+    assert b.call(fail, lambda v: f"fb{v}", 2) == ("fb2", True) and b.state == "open"
+    assert b.call(fail, lambda v: f"fb{v}", 3) == ("fb3", True) and calls == [1, 2]  # open: not even tried
+    assert resilience.current() == ["x"]
+    time.sleep(0.06)
+    assert b.state == "half_open"
+    b.call(fail, lambda v: None, 4)
+    assert b.state == "open" and calls == [1, 2, 4]  # a failed trial re-opens at once
+    time.sleep(0.06)
+    assert b.call(lambda v: v * 2, lambda v: None, 5) == (10, False) and b.state == "closed"
+
+
+def test_token_bucket_burst_then_retry_after():
+    b = TokenBucket(rate=1.0, capacity=3)
+    assert [b.take() == 0 for _ in range(4)] == [True, True, True, False]
+    assert 0 < b.take() <= 1.0
+
+
+def test_spend_limiter_reserves_the_estimate_and_settles_the_actual():
+    s = SpendLimiter()
+    assert s.reserve("u", 0.01, 0.006) and not s.reserve("u", 0.01, 0.006)  # the second would exceed the limit
+    s.settle("u", 0.006, 0.001)
+    assert s.today("u") == pytest.approx(0.001) and s.reserve("u", 0.01, 0.006)
+
+
+def test_cache_normalizes_and_isolates_scope_and_version():
+    assert normalize("What was Apple’s revenue in FY2025?") == normalize("what was apple's revenue in fiscal year 2025")
+    c = ExactCache("v1")
+    c.put("Apple revenue in FY2025?", ("*",), {"a": 1})
+    assert c.get("apple revenue in fiscal 2025", ("*",)) == {"a": 1}
+    assert c.get("apple revenue in fiscal 2025", ("AAPL",)) is None      # another scope
+    assert ExactCache("v2").get("apple revenue in fiscal 2025", ("*",)) is None
+    assert c.get("apple revenue in fiscal 2024", ("*",)) is None          # numbers are not normalized away
+
+
+def test_cache_ttl_and_lru():
+    c = ExactCache("v", max_items=2, ttl_s=0.05)
+    for q in ("a", "b", "c"):
+        c.put(q, ("*",), q)
+    assert c.get("a", ("*",)) is None and c.get("c", ("*",)) == "c"
+    time.sleep(0.06)
+    assert c.get("c", ("*",)) is None
+
+
+def test_users_and_filters(tmp_path):
+    p = tmp_path / "users.json"
+    p.write_text(json.dumps([{"api_key": "k1", "id": "aapl", "tickers": ["aapl"]}, {"api_key": "k2", "id": "all"}]))
+    users = load_users(p)
+    aapl, everyone = users["k1"], users["k2"]
+    assert aapl.tickers == ("AAPL",) and everyone.tickers is None and everyone.scope() == ("*",)
+    assert denied(["AAPL", "MSFT", None], aapl) == ["MSFT"] and denied(["MSFT"], everyone) == []
+    assert violations([{"id": "x", "meta": {"ticker": "MSFT"}}], aapl) == ["x"]
+    sub = {"ticker": None, "filing_years": [2025]}
+    assert Retriever.plan_filter(sub) == {"fiscal_year": [2025]}
+    assert Retriever.plan_filter(sub, {"AAPL", "TSLA"}) == {"ticker": ["AAPL", "TSLA"], "fiscal_year": [2025]}
+    assert Retriever.plan_filter({"ticker": "MSFT", "filing_years": []}, {"AAPL"}) == {"ticker": []}
+
+
+def test_trace_records_spans_and_errors():
+    tr = Trace("t", q="x")
+    with tr.span("a") as sp:
+        sp["n"] = 1
+    with pytest.raises(ValueError), tr.span("b"):
+        raise ValueError("boom")
+    rec = tr.record()
+    assert [s["name"] for s in rec["spans"]] == ["a", "b"] and rec["spans"][0]["attrs"] == {"n": 1}
+    assert rec["spans"][1]["attrs"]["error"] == "ValueError: boom" and tr.seconds("a") >= 0
+
+
+def test_otel_export_rebuilds_the_tree_and_redacts(monkeypatch):
+    exporter = InMemorySpanExporter()
+    provider = TracerProvider()
+    provider.add_span_processor(SimpleSpanProcessor(exporter))
+    monkeypatch.setattr(telemetry, "_tracer", provider.get_tracer("test"))
+    rec = {"trace_id": "t1", "name": "ask", "started_at": "2026-12-03T10:00:00.000+00:00", "duration_ms": 50.0,
+           "attrs": {"question": "mail me at jane@x.com", "user": "u"},
+           "spans": [{"name": "child", "start_ms": 2.0, "duration_ms": 1.0, "attrs": {"input_tokens": 5}},
+                     {"name": "generate", "start_ms": 1.0, "duration_ms": 10.0, "attrs": {"model": "m"}}]}
+    telemetry.export_trace(rec)
+    spans = {s.name: s for s in exporter.get_finished_spans()}
+    assert set(spans) == {"rag.request", "generate", "child"}
+    assert spans["child"].parent.span_id == spans["generate"].context.span_id      # nested by time
+    assert spans["generate"].parent.span_id == spans["rag.request"].context.span_id
+    assert spans["rag.request"].attributes["question"] == "mail me at [EMAIL]"
+    assert spans["child"].attributes["gen_ai.usage.input_tokens"] == 5
+    assert spans["generate"].attributes["openinference.span.kind"] == "LLM"
+
+
+def test_user_defaults():
+    u = User("x")
+    assert u.allows("ANY") and u.scope() == ("*",)

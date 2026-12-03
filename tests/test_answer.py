@@ -3,39 +3,15 @@ reranker: no network, no model)."""
 import re
 from datetime import date
 
-import pytest
-from fakes import FakeEdgar, FakeEmbedder
-from qdrant_client import QdrantClient
+from conftest import retriever
 
 from ledgerlens.answer import prompt
 from ledgerlens.answer.generate import extractive_answer
 from ledgerlens.answer.pipeline import Pipeline
 from ledgerlens.evaluation.judges import number_matches
-from ledgerlens.ingest import pipeline as ingest
 from ledgerlens.llm import LLM
 from ledgerlens.query.companies import Catalog
 from ledgerlens.query.planner import Planner
-from ledgerlens.retrieval import retriever as retriever_mod
-from ledgerlens.retrieval.retriever import Retriever
-from ledgerlens.retrieval.store import VectorStore
-from ledgerlens.workspace import Workspace
-
-
-def overlap(query, texts, model=None):
-    q = set(re.findall(r"\w+", query.lower()))
-    return [float(len(q & set(re.findall(r"\w+", t.lower())))) for t in texts]
-
-
-@pytest.fixture
-def ws(tmp_path, monkeypatch):
-    monkeypatch.setattr(retriever_mod, "rerank_scores", overlap)
-    w = Workspace(tmp_path / "index", store=VectorStore(QdrantClient(":memory:")))
-    ingest.ingest(["ACME", "WIDG"], 2, w, FakeEmbedder(tmp_path), FakeEdgar(), log=lambda _: None)
-    return w
-
-
-def retriever(ws, tmp_path, index="structctx350"):
-    return Retriever(ws, FakeEmbedder(tmp_path), index)
 
 
 def hit(text, ticker="ACME", fy=2025, item="Item 7"):

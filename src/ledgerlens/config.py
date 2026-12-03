@@ -26,6 +26,12 @@ EMBED_MODEL = os.getenv("EMBED_MODEL", "BAAI/bge-small-en-v1.5")
 RERANK_MODEL = os.getenv("RERANK_MODEL", "cross-encoder/ms-marco-MiniLM-L-6-v2")
 HF_TOKEN = os.getenv("HF_TOKEN") or None          # only for gated models / higher Hub rate limits
 
+# Service guardrails and limits (ledgerlens.service)
+MODERATION = os.getenv("MODERATION", "1") == "1"            # OpenAI moderation on the question (free; fails open)
+PII_TO_LLM = os.getenv("PII_TO_LLM", "redact").lower()     # redact | allow: what the LLM sees of PII in a question
+MAX_OUTPUT_TOKENS = int(os.getenv("MAX_OUTPUT_TOKENS", "600"))  # answer length bound = the spend check's reservation
+USERS_FILE = os.getenv("USERS_FILE", "")                    # API users (JSON); empty = the API has no users yet
+
 QDRANT_URL = os.getenv("QDRANT_URL", "")          # empty = embedded local store under data/qdrant
 PHOENIX_ENDPOINT = os.getenv("PHOENIX_COLLECTOR_ENDPOINT", "http://localhost:6006")
 SEC_USER_AGENT = os.getenv("SEC_USER_AGENT", "")  # SEC requires "Name email"

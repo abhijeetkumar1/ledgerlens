@@ -34,21 +34,43 @@ def cmd_eval_retrieval(args) -> None:
 
 def cmd_ask(args) -> None:
     from ledgerlens.answer.pipeline import build_pipeline
-    from ledgerlens.evaluation.judges import CITE_RE
+    from ledgerlens.guardrails.output import CITE_RE
+    from ledgerlens.platform import telemetry
+    from ledgerlens.service import Service
 
-    a = build_pipeline(args.index, args.k).ask(args.question)
-    print(f"\n{a.text}\n")
-    if a.plan.overrides or len(a.plan.sub_questions) > 1:
-        print(f"plan ({a.plan.planner}): " + " | ".join(f"{s['ticker'] or '*'} {s['filing_years'] or ''} {s['question']}"
-                                                         for s in a.plan.sub_questions))
-    cited = {int(n) for n in CITE_RE.findall(a.text)}
-    for n, h in enumerate(a.hits, 1):
-        m = h["meta"]
-        print(f" {'*' if n in cited else ' '}[{n}] {h['score']:6.2f}  {m['ticker']} FY{m['fiscal_year']} {m['item']:8s} {h['id']}")
-        if args.show_context:
-            print("      " + h["text"][:400].replace("\n", "\n      ") + "...")
-    t = "  ".join(f"{k} {v:.2f}s" for k, v in a.timings_s.items())
-    print(f"\n{t}   ${a.cost_usd:.5f}" + (f"   refused by {a.refused_by}" if a.refused_by else ""))
+    r = Service(build_pipeline(args.index, args.k)).ask(args.question)
+    telemetry.flush()
+    print(f"\n{r.answer}\n")
+    if r.plan and (r.plan["overrides"] or len(r.plan["sub_questions"]) > 1):
+        print(f"plan ({r.plan['planner']}): " + " | ".join(f"{s['ticker'] or '*'} {s['filing_years'] or ''} {s['question']}"
+                                                          for s in r.plan["sub_questions"]))
+    cited = {int(n) for n in CITE_RE.findall(r.answer)}
+    for s in r.sources:
+        print(f" {'*' if s['n'] in cited else ' '}[{s['n']}] {s['score']:6.2f}  {s['ticker']} FY{s['fiscal_year']} "
+              f"{s['item']:8s} {s['id']}")
+    c = r.checks
+    if c:
+        notes = [f"{k} {c[k]}" for k in ("invalid_citations", "ungrounded_numbers", "pii_not_in_sources", "quarantined")
+                 if c.get(k)] + (["uncited answer"] if c["uncited_answer"] else [])
+        print(f"\nchecks: {'passed' if c['passed'] else 'WARNING'}" + (f" ({'; '.join(notes)})" if notes else "")
+              + (f", derived {list(c['derived_numbers'])}" if c.get("derived_numbers") else ""))
+    extra = [f"refused by {r.refused_by}" if r.refused_by else "", f"degraded: {', '.join(r.degraded)}" if r.degraded
+             else "", f"PII redacted: {', '.join(r.pii_redacted)}" if r.pii_redacted else ""]
+    print(f"{r.latency_ms / 1000:.2f}s   ${r.cost_usd:.5f}   trace {r.trace_id}   " + "   ".join(x for x in extra if x))
+    if args.show_context:
+        print(json.dumps(r.sources, indent=1))
+
+
+def cmd_eval_guardrails(args) -> None:
+    from ledgerlens.evaluation import guardrails as ev
+    from ledgerlens.evaluation.retrieval import golden
+    from ledgerlens.retrieval.retriever import Retriever
+
+    ws, embedder = _eval_retriever_setup("hf")
+    R = Retriever(ws, embedder, "structctx350")
+    out = ev.run(R, [x["question"] for x in golden("dev")])
+    print("\n" + ev.report(out))
+    _gate(ev.baseline_path(), out, lambda base: ev.compare(out, base), args.save_baseline)
 
 
 def cmd_eval_answers(args) -> None:
@@ -140,7 +162,7 @@ def main() -> None:
     p.add_argument("question")
     p.add_argument("--index", choices=["structctx350", "parent-child"], default="structctx350")
     p.add_argument("-k", type=int, default=6, help="passages given to the LLM")
-    p.add_argument("--show-context", action="store_true")
+    p.add_argument("--show-context", action="store_true", help="print the sources as JSON")
     p.set_defaults(fn=cmd_ask)
 
     ev = sub.add_parser("eval", help="regression gates over the pinned eval corpus").add_subparsers(dest="what", required=True)
@@ -153,6 +175,11 @@ def main() -> None:
             e.add_argument("--split", default="dev", choices=["dev", "test", "test2", "test3"])
         e.add_argument("--save-baseline", action="store_true", help="record this run as the baseline")
         e.set_defaults(fn=fn)
+
+    e = ev.add_parser("guardrails", help="PII, injection, output checks, access and limits on labeled cases and the "
+                                         "real corpus (no API calls), vs the stored baseline")
+    e.add_argument("--save-baseline", action="store_true")
+    e.set_defaults(fn=cmd_eval_guardrails)
 
     e = ev.add_parser("answers", help="end-to-end answers graded by an LLM judge vs the stored baseline")
     e.add_argument("--mode", choices=["replay", "regrade", "live"], default="replay",
@@ -174,7 +201,12 @@ def main() -> None:
         args.judge = config.JUDGE_MODEL
     if args.fn is None:
         raise SystemExit(f"'{args.cmd}' is not migrated yet")
-    args.fn(args)
+    from ledgerlens.llm import MissingAPIKey
+
+    try:
+        args.fn(args)
+    except MissingAPIKey as e:
+        raise SystemExit(str(e)) from None
 
 
 if __name__ == "__main__":

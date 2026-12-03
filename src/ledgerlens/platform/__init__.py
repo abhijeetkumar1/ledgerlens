@@ -1,1 +1,2 @@
-"""Cross-cutting production pieces: cache, rate and spend limits, access control, circuit breakers, telemetry."""
+"""Cross-cutting production pieces: response cache, rate and spend limits, access control, circuit breakers, traces
+and telemetry."""
