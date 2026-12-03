@@ -1,0 +1,634 @@
+[
+ {
+  "subject": "Apple",
+  "relation": "CUSTOMER_IS",
+  "object": "Google",
+  "evidence": "the Company earns revenue from licensing arrangements with Google LLC",
+  "chunk": "AAPL_FY2025_Item1A_033",
+  "raw": "Google LLC"
+ },
+ {
+  "subject": "Apple",
+  "relation": "COMPETES_WITH",
+  "object": "Windows",
+  "evidence": "...available across multiple Apple devices and Windows personal computers.",
+  "chunk": "AAPL_FY2025_Item1_001",
+  "raw": "Windows"
+ },
+ {
+  "subject": "Apple",
+  "relation": "SUPPLIED_BY",
+  "object": "Foxconn",
+  "evidence": "The Company also expects competition to intensify as competitors imitate the Company\u2019s approach to providing components seamlessly.",
+  "chunk": "AAPL_FY2025_Item1_004",
+  "raw": "Foxconn"
+ },
+ {
+  "subject": "Apple",
+  "relation": "COMPETES_WITH",
+  "object": "Qualcomm",
+  "evidence": "The Company faces significant competition as competitors imitate the Company\u2019s product features and applications.",
+  "chunk": "AAPL_FY2025_Item1_004",
+  "raw": "Qualcomm"
+ },
+ {
+  "subject": "Apple",
+  "relation": "COMPETES_WITH",
+  "object": "Samsung",
+  "evidence": "The Company\u2019s products and services face substantial competition from companies that have significant technical, marketing, distribution and other resources.",
+  "chunk": "AAPL_FY2025_Item1_004",
+  "raw": "Samsung"
+ },
+ {
+  "subject": "Amazon",
+  "relation": "PARTNERS_WITH",
+  "object": "Corning",
+  "evidence": "Chairman, CEO, and President, Corning Incorporated.",
+  "chunk": "AMZN_FY2025_Item1_010",
+  "raw": "Corning Incorporated"
+ },
+ {
+  "subject": "Amazon",
+  "relation": "PARTNERS_WITH",
+  "object": "IronNet",
+  "evidence": "Former Chair and CEO of IronNet, Inc.",
+  "chunk": "AMZN_FY2025_Item1_010",
+  "raw": "IronNet, Inc."
+ },
+ {
+  "subject": "Amazon",
+  "relation": "PARTNERS_WITH",
+  "object": "PepsiCo",
+  "evidence": "Former Chair and CEO, PepsiCo, Inc.",
+  "chunk": "AMZN_FY2025_Item1_010",
+  "raw": "PepsiCo, Inc."
+ },
+ {
+  "subject": "Amazon",
+  "relation": "PARTNERS_WITH",
+  "object": "Goldman Sachs Group",
+  "evidence": "Former Executive Vice President, Goldman Sachs Group, Inc.",
+  "chunk": "AMZN_FY2025_Item1_010",
+  "raw": "Goldman Sachs Group, Inc."
+ },
+ {
+  "subject": "Amazon",
+  "relation": "PARTNERS_WITH",
+  "object": "Martha\u2019s Table",
+  "evidence": "Former President and Chief Executive Officer, Martha\u2019s Table.",
+  "chunk": "AMZN_FY2025_Item1_010",
+  "raw": "Martha\u2019s Table"
+ },
+ {
+  "subject": "Amazon",
+  "relation": "PARTNERS_WITH",
+  "object": "Bridgewater Associates LP",
+  "evidence": "Former co-CEO, Bridgewater Associates, LP.",
+  "chunk": "AMZN_FY2025_Item1_010",
+  "raw": "Bridgewater Associates, LP"
+ },
+ {
+  "subject": "Amazon",
+  "relation": "PARTNERS_WITH",
+  "object": "Marshall University",
+  "evidence": "President, Marshall University.",
+  "chunk": "AMZN_FY2025_Item1_010",
+  "raw": "Marshall University"
+ },
+ {
+  "subject": "Microsoft",
+  "relation": "ACQUIRED_OR_INVESTED_IN",
+  "object": "Activision Blizzard",
+  "evidence": "we completed our acquisition of Activision Blizzard, Inc.",
+  "chunk": "MSFT_FY2026_Item1A_010",
+  "raw": "Activision Blizzard, Inc."
+ },
+ {
+  "subject": "Microsoft",
+  "relation": "PARTNERS_WITH",
+  "object": "OpenAI",
+  "evidence": "we have a long-term strategic partnership with OpenAI.",
+  "chunk": "MSFT_FY2026_Item1A_010",
+  "raw": "OpenAI"
+ },
+ {
+  "subject": "Microsoft",
+  "relation": "PARTNERS_WITH",
+  "object": "Organisation for Economic Co-operation and Development",
+  "evidence": "The Organisation for Economic Co-operation and Development continues to advance proposals or guidance in international taxation.",
+  "chunk": "MSFT_FY2026_Item1A_041",
+  "raw": "Organisation for Economic Co-operation and Development"
+ },
+ {
+  "subject": "Microsoft",
+  "relation": "SUPPLIED_BY",
+  "object": "OEMs",
+  "evidence": "OEMs building devices that run our software have also been a significant means of distribution.",
+  "chunk": "MSFT_FY2026_Item1A_045",
+  "raw": "OEMs"
+ },
+ {
+  "subject": "Microsoft",
+  "relation": "PARTNERS_WITH",
+  "object": "Search Advertising",
+  "evidence": "providing access to a network of certified applications and services.",
+  "chunk": "MSFT_FY2026_Item1_013",
+  "raw": "Search Advertising"
+ },
+ {
+  "subject": "Microsoft",
+  "relation": "SUPPLIED_BY",
+  "object": "OEMs",
+  "evidence": "OEMs license and preinstall certain Microsoft software on devices that are sold to end customers.",
+  "chunk": "MSFT_FY2026_Item1_019",
+  "raw": "OEMs"
+ },
+ {
+  "subject": "Microsoft",
+  "relation": "PARTNERS_WITH",
+  "object": "Ecolab",
+  "evidence": "Mr. Althoff also serves on the Board of Directors of Ecolab Inc.",
+  "chunk": "MSFT_FY2026_Item1_022",
+  "raw": "Ecolab Inc."
+ },
+ {
+  "subject": "Microsoft",
+  "relation": "PARTNERS_WITH",
+  "object": "General Electric",
+  "evidence": "Mr. Althoff also serves on the Board of Directors of... General Electric Company.",
+  "chunk": "MSFT_FY2026_Item1_022",
+  "raw": "General Electric Company"
+ },
+ {
+  "subject": "Microsoft",
+  "relation": "PARTNERS_WITH",
+  "object": "Netflix",
+  "evidence": "Mr. Smith also serves on the Board of Directors of Netflix, Inc.",
+  "chunk": "MSFT_FY2026_Item1_023",
+  "raw": "Netflix, Inc."
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "PARTNERS_WITH",
+  "object": "Microsoft",
+  "evidence": "our agreement with Microsoft could delay or prevent a change in control.",
+  "chunk": "NVDA_FY2026_Item1A_002",
+  "raw": "Microsoft"
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "PARTNERS_WITH",
+  "object": "Groq",
+  "evidence": "We have entered into an intellectual property license arrangement with Groq, Inc., or Groq, that required significant, nonrefundable payments.",
+  "chunk": "NVDA_FY2026_Item1A_004",
+  "raw": "Groq, Inc."
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "Ethereum",
+  "evidence": "Gray market products and reseller marketplaces compete with our new products and distribution channels.",
+  "chunk": "NVDA_FY2026_Item1A_013",
+  "raw": "Ethereum"
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "PARTNERS_WITH",
+  "object": "OpenAI",
+  "evidence": "We are finalizing an investment and partnership agreement with OpenAI.",
+  "chunk": "NVDA_FY2026_Item1A_033",
+  "raw": "OpenAI"
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "DeepSeek",
+  "evidence": "applications built on foundation models originating in China such as DeepSeek.",
+  "chunk": "NVDA_FY2026_Item1A_054",
+  "raw": "DeepSeek"
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "KIMMI",
+  "evidence": "applications built on foundation models originating in China such as KIMMI.",
+  "chunk": "NVDA_FY2026_Item1A_054",
+  "raw": "KIMMI"
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "Qwen",
+  "evidence": "applications built on foundation models originating in China such as Qwen.",
+  "chunk": "NVDA_FY2026_Item1A_054",
+  "raw": "Qwen"
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "PARTNERS_WITH",
+  "object": "Microsoft",
+  "evidence": "agreement with Microsoft could delay or prevent a change in control.",
+  "chunk": "NVDA_FY2026_Item1A_072",
+  "raw": "Microsoft"
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "PARTNERS_WITH",
+  "object": "Microsoft",
+  "evidence": "Under our agreement with Microsoft for the Xbox, if someone makes an offer to purchase at least 30% of our outstanding common stock.",
+  "chunk": "NVDA_FY2026_Item1A_073",
+  "raw": "Microsoft"
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "ACQUIRED_OR_INVESTED_IN",
+  "object": "Mellanox",
+  "evidence": "Our acquisition of Mellanox in 2020 expanded our offerings to include networking.",
+  "chunk": "NVDA_FY2026_Item1_002",
+  "raw": "Mellanox"
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "SUPPLIED_BY",
+  "object": "Foxconn",
+  "evidence": "We engage with independent subcontractors and contract manufacturers such as Hon Hai Precision Industry Co., Ltd.",
+  "chunk": "NVDA_FY2026_Item1_018",
+  "raw": "Hon Hai Precision Industry Co., Ltd."
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "SUPPLIED_BY",
+  "object": "Fabrinet",
+  "evidence": "We engage with independent subcontractors and contract manufacturers such as Hon Hai Precision Industry Co., Ltd., Wistron Corporation, and Fabrinet.",
+  "chunk": "NVDA_FY2026_Item1_018",
+  "raw": "Fabrinet"
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "SUPPLIED_BY",
+  "object": "Wistron",
+  "evidence": "We engage with independent subcontractors and contract manufacturers such as Hon Hai Precision Industry Co., Ltd., Wistron Corporation.",
+  "chunk": "NVDA_FY2026_Item1_018",
+  "raw": "Wistron Corporation"
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "SUPPLIED_BY",
+  "object": "Micron Technology",
+  "evidence": "We purchase memory from SK Hynix Inc., Micron Technology, Inc., and Samsung.",
+  "chunk": "NVDA_FY2026_Item1_018",
+  "raw": "Micron Technology, Inc."
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "SUPPLIED_BY",
+  "object": "SK Hynix",
+  "evidence": "We purchase memory from SK Hynix Inc., Micron Technology, Inc., and Samsung.",
+  "chunk": "NVDA_FY2026_Item1_018",
+  "raw": "SK Hynix Inc."
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "SUPPLIED_BY",
+  "object": "Samsung",
+  "evidence": "We utilize foundries, such as Taiwan Semiconductor Manufacturing Company Limited, or TSMC, and Samsung Electronics Co., Ltd.",
+  "chunk": "NVDA_FY2026_Item1_018",
+  "raw": "Samsung Electronics Co., Ltd."
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "SUPPLIED_BY",
+  "object": "TSMC",
+  "evidence": "We utilize foundries, such as Taiwan Semiconductor Manufacturing Company Limited, or TSMC, and Samsung Electronics Co., Ltd.",
+  "chunk": "NVDA_FY2026_Item1_018",
+  "raw": "Taiwan Semiconductor Manufacturing Company Limited"
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "Baidu",
+  "evidence": "...such as Alibaba Group, Alphabet Inc., Amazon, Inc., or Amazon, Baidu, Inc., Huawei...",
+  "chunk": "NVDA_FY2026_Item1_019",
+  "raw": "Baidu, Inc."
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "Microsoft",
+  "evidence": "...such as Alibaba Group, Alphabet Inc., Amazon, Inc., or Amazon... Microsoft Corporation, or Microsoft;",
+  "chunk": "NVDA_FY2026_Item1_019",
+  "raw": "Microsoft Corporation"
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "Alibaba Group",
+  "evidence": "...such as Alibaba Group, Alphabet Inc., Amazon, Inc., or Amazon...",
+  "chunk": "NVDA_FY2026_Item1_019",
+  "raw": "Alibaba Group"
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "Amazon",
+  "evidence": "...such as Alibaba Group, Alphabet Inc., Amazon, Inc., or Amazon...",
+  "chunk": "NVDA_FY2026_Item1_019",
+  "raw": "Amazon, Inc."
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "Google",
+  "evidence": "...such as Alibaba Group, Alphabet Inc., Amazon, Inc., or Amazon...",
+  "chunk": "NVDA_FY2026_Item1_019",
+  "raw": "Alphabet Inc."
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "Samsung",
+  "evidence": "...such as Ambarella, Inc., AMD, Broadcom, Intel, Qualcomm Incorporated, Renesas Electronics Corporation, and Samsung...",
+  "chunk": "NVDA_FY2026_Item1_019",
+  "raw": "Samsung"
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "Renesas Electronics",
+  "evidence": "...such as Ambarella, Inc., AMD, Broadcom, Intel, Qualcomm Incorporated, Renesas Electronics Corporation...",
+  "chunk": "NVDA_FY2026_Item1_019",
+  "raw": "Renesas Electronics Corporation"
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "Qualcomm",
+  "evidence": "...such as Ambarella, Inc., AMD, Broadcom, Intel, Qualcomm Incorporated...",
+  "chunk": "NVDA_FY2026_Item1_019",
+  "raw": "Qualcomm Incorporated"
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "Ambarella",
+  "evidence": "...such as Ambarella, Inc., AMD, Broadcom, Intel...",
+  "chunk": "NVDA_FY2026_Item1_019",
+  "raw": "Ambarella, Inc."
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "Broadcom",
+  "evidence": "...such as Ambarella, Inc., AMD, Broadcom, Intel...",
+  "chunk": "NVDA_FY2026_Item1_019",
+  "raw": "Broadcom"
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "Tesla",
+  "evidence": "...such as Tesla, Inc.; and...",
+  "chunk": "NVDA_FY2026_Item1_019",
+  "raw": "Tesla, Inc."
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "AMD",
+  "evidence": "Our current competitors include... Advanced Micro Devices, Inc., or AMD...",
+  "chunk": "NVDA_FY2026_Item1_019",
+  "raw": "Advanced Micro Devices, Inc."
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "Huawei Technologies",
+  "evidence": "Our current competitors include... Huawei Technologies Co. Ltd., or Huawei...",
+  "chunk": "NVDA_FY2026_Item1_019",
+  "raw": "Huawei Technologies Co. Ltd."
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "Intel",
+  "evidence": "Our current competitors include... Intel Corporation, or Intel;",
+  "chunk": "NVDA_FY2026_Item1_019",
+  "raw": "Intel Corporation"
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "AMD",
+  "evidence": "include such as AMD, Arista Networks, Broadcom, Cisco Systems, Inc.",
+  "chunk": "NVDA_FY2026_Item1_020",
+  "raw": "AMD"
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "Arista Networks",
+  "evidence": "include such as AMD, Arista Networks, Broadcom, Cisco Systems, Inc.",
+  "chunk": "NVDA_FY2026_Item1_020",
+  "raw": "Arista Networks"
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "Broadcom",
+  "evidence": "include such as AMD, Arista Networks, Broadcom, Cisco Systems, Inc.",
+  "chunk": "NVDA_FY2026_Item1_020",
+  "raw": "Broadcom"
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "Cisco Systems",
+  "evidence": "include such as AMD, Arista Networks, Broadcom, Cisco Systems, Inc.",
+  "chunk": "NVDA_FY2026_Item1_020",
+  "raw": "Cisco Systems, Inc."
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "Hewlett Packard Enterprise",
+  "evidence": "include such as AMD, Arista Networks, Broadcom, Cisco Systems, Inc.",
+  "chunk": "NVDA_FY2026_Item1_020",
+  "raw": "Hewlett Packard Enterprise Company"
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "Huawei",
+  "evidence": "include such as AMD, Arista Networks, Broadcom, Cisco Systems, Inc.",
+  "chunk": "NVDA_FY2026_Item1_020",
+  "raw": "Huawei"
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "Intel",
+  "evidence": "include such as AMD, Arista Networks, Broadcom, Cisco Systems, Inc.",
+  "chunk": "NVDA_FY2026_Item1_020",
+  "raw": "Intel"
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "Lumentum",
+  "evidence": "include such as AMD, Arista Networks, Broadcom, Cisco Systems, Inc.",
+  "chunk": "NVDA_FY2026_Item1_020",
+  "raw": "Lumentum Holdings Inc."
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "Marvell Technology",
+  "evidence": "include such as AMD, Arista Networks, Broadcom, Cisco Systems, Inc.",
+  "chunk": "NVDA_FY2026_Item1_020",
+  "raw": "Marvell Technology, Inc"
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "AMD",
+  "evidence": "Mr. Huang was a microprocessor designer for AMD, a semiconductor company",
+  "chunk": "NVDA_FY2026_Item1_029",
+  "raw": "AMD"
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "LSI Logic",
+  "evidence": "Mr. Huang was employed at LSI Logic Corporation, a computer chip manufacturer",
+  "chunk": "NVDA_FY2026_Item1_029",
+  "raw": "LSI Logic Corporation"
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "CUSTOMER_IS",
+  "object": "Microsoft",
+  "evidence": "Ms. Kress held a variety of positions at Microsoft, a software company",
+  "chunk": "NVDA_FY2026_Item1_029",
+  "raw": "Microsoft"
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "SUPPLIED_BY",
+  "object": "Cisco Systems",
+  "evidence": "Ms. Kress most recently served as Senior Vice President and Chief Financial Officer of Cisco Systems, Inc.",
+  "chunk": "NVDA_FY2026_Item1_029",
+  "raw": "Cisco Systems, Inc."
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "SUPPLIED_BY",
+  "object": "Texas Instruments",
+  "evidence": "Ms. Kress spent eight years at Texas Instruments Incorporated, a semiconductor company.",
+  "chunk": "NVDA_FY2026_Item1_029",
+  "raw": "Texas Instruments Incorporated"
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "Booz Allen Hamilton",
+  "evidence": "Booz Allen Hamilton Inc., a management and technology consulting company.",
+  "chunk": "NVDA_FY2026_Item1_030",
+  "raw": "Booz Allen Hamilton Inc."
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "JDS Uniphase",
+  "evidence": "Executive Vice President of Operations at JDS Uniphase Corp.",
+  "chunk": "NVDA_FY2026_Item1_030",
+  "raw": "JDS Uniphase Corp."
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "Hewlett-Packard",
+  "evidence": "Mr. Puri previously held marketing, management consulting, and product development positions at Hewlett-Packard.",
+  "chunk": "NVDA_FY2026_Item1_030",
+  "raw": "Hewlett-Packard"
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "Sun Microsystems",
+  "evidence": "Prior to NVIDIA, he held positions in sales, marketing, and general management over a 22-year career at Sun Microsystems, Inc.",
+  "chunk": "NVDA_FY2026_Item1_030",
+  "raw": "Sun Microsystems, Inc."
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "Coherent",
+  "evidence": "Senior Vice President and General Manager of the Electro-Optics business at Coherent, Inc.",
+  "chunk": "NVDA_FY2026_Item1_030",
+  "raw": "Coherent, Inc."
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "Texas Instruments",
+  "evidence": "Texas Instruments Incorporated.",
+  "chunk": "NVDA_FY2026_Item1_030",
+  "raw": "Texas Instruments Incorporated"
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "Hewlett-Packard",
+  "evidence": "and at Hewlett-Packard.",
+  "chunk": "NVDA_FY2026_Item1_030",
+  "raw": "Hewlett-Packard"
+ },
+ {
+  "subject": "NVIDIA",
+  "relation": "COMPETES_WITH",
+  "object": "Quantum",
+  "evidence": "worked at Quantum Corp., a data protection company.",
+  "chunk": "NVDA_FY2026_Item1_030",
+  "raw": "Quantum Corp."
+ },
+ {
+  "subject": "Tesla",
+  "relation": "SUPPLIED_BY",
+  "object": "CATL",
+  "evidence": "we rely on suppliers such as Panasonic and Contemporary Amperex Technology Co. Limited (CATL) for these cells.",
+  "chunk": "TSLA_FY2025_Item1A_008",
+  "raw": "Contemporary Amperex Technology Co. Limited (CATL)"
+ },
+ {
+  "subject": "Tesla",
+  "relation": "SUPPLIED_BY",
+  "object": "Panasonic",
+  "evidence": "we rely on suppliers such as Panasonic and Contemporary Amperex Technology Co. Limited (CATL) for these cells.",
+  "chunk": "TSLA_FY2025_Item1A_008",
+  "raw": "Panasonic"
+ },
+ {
+  "subject": "Tesla",
+  "relation": "SUPPLIED_BY",
+  "object": "SpaceX",
+  "evidence": "Mr. Musk also currently holds management positions at Space Exploration Technologies Corp.",
+  "chunk": "TSLA_FY2025_Item1A_024",
+  "raw": "Space Exploration Technologies Corp."
+ },
+ {
+  "subject": "Tesla",
+  "relation": "SUPPLIED_BY",
+  "object": "xAI",
+  "evidence": "Mr. Musk also currently holds management positions at X.AI Holdings Corp. (\u201cxAI\u201d)",
+  "chunk": "TSLA_FY2025_Item1A_024",
+  "raw": "X.AI Holdings Corp."
+ },
+ {
+  "subject": "Tesla",
+  "relation": "PARTNERS_WITH",
+  "object": "Samsung",
+  "evidence": "announced a new collaboration with Samsung to manufacture advanced semiconductors for AI inference and training in the U.S.",
+  "chunk": "TSLA_FY2025_Item1_006",
+  "raw": "Samsung"
+ }
+]

@@ -8,6 +8,7 @@ A filing whose stages are both current is skipped: no download, no parse, no emb
 still fetched, to learn which 10-Ks are the latest). A new embedding model only re-embeds
 (no download, no parse); a new CHUNK_VERSION redoes both. Points are deleted per accession before an upsert, so a
 re-index never leaves stale chunks behind, and the registry is written only after a stage completes.
+With an LLM, a third stage extracts company relations from each ticker's latest filing (ingest.relations).
 """
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -17,6 +18,8 @@ from ledgerlens.ingest.chunks import CHUNK_VERSION, build_rows
 from ledgerlens.ingest.contextual import company_name
 from ledgerlens.ingest.edgar import Edgar, Filing
 from ledgerlens.ingest.parse import structure_filing
+from ledgerlens.ingest.relations import extract_relations
+from ledgerlens.llm import LLM
 from ledgerlens.workspace import CHUNK_SETS, DENSE_SETS, Workspace
 
 
@@ -78,19 +81,21 @@ def index_filing(f: Filing, ws: Workspace, embedder: Embedder, edgar: Edgar | No
 
 
 def ingest(tickers: list[str], years: int, ws: Workspace, embedder: Embedder, edgar: Edgar,
-           log: Callable[[str], None] = print) -> list[Result]:
-    """The latest `years` 10-Ks of each ticker."""
+           log: Callable[[str], None] = print, llm: LLM | None = None) -> list[Result]:
+    """The latest `years` 10-Ks of each ticker; with `llm`, then the relations of each ticker's latest filing."""
     filings = []
     for t in tickers:
         filings += edgar.latest_10ks(t, years)
-    return ingest_filings(filings, ws, embedder, edgar, log)
+    return ingest_filings(filings, ws, embedder, edgar, log, llm)
 
 
 def ingest_filings(filings: list[Filing], ws: Workspace, embedder: Embedder, edgar: Edgar | None,
-                   log: Callable[[str], None] = print) -> list[Result]:
+                   log: Callable[[str], None] = print, llm: LLM | None = None) -> list[Result]:
     out = []
     for f in filings:
         r = index_filing(f, ws, embedder, edgar)
         log(f"{r.action:8s} {r.key}  " + "  ".join(f"{s}={n}" for s, n in r.counts.items()))
         out.append(r)
+    if llm is not None:
+        extract_relations(ws, llm, log)
     return out

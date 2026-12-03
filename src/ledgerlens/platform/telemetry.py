@@ -34,7 +34,8 @@ _lock = threading.Lock()
 SPAN_KIND = {"plan": "CHAIN", "retrieve": "RETRIEVER", "rerank": "RERANKER", "generate": "LLM",
              "input_checks": "GUARDRAIL", "injection_scan": "GUARDRAIL", "relevance_floor": "GUARDRAIL",
              "access_check": "GUARDRAIL", "access_violation": "GUARDRAIL", "output_checks": "GUARDRAIL",
-             "spend_check": "GUARDRAIL", "cache_lookup": "CHAIN"}
+             "spend_check": "GUARDRAIL", "cache_lookup": "CHAIN", "route": "CHAIN", "agent": "AGENT",
+             "agent_step": "LLM", "finalize": "LLM", "output_check": "GUARDRAIL", "tool_refused": "GUARDRAIL"}
 RENAME = {"input_tokens": "gen_ai.usage.input_tokens", "output_tokens": "gen_ai.usage.output_tokens",
           "model": "gen_ai.request.model"}
 
@@ -130,7 +131,8 @@ def export_trace(record: dict) -> None:
         parent = otel.get(parent_of[i], root) if parent_of[i] is not None else root
         child = _tracer.start_span(s["name"], context=trace.set_span_in_context(parent),
                                    start_time=t0 + int(s["start_ms"] * 1e6),
-                                   attributes={"openinference.span.kind": SPAN_KIND.get(s["name"], "CHAIN"),
+                                   attributes={"openinference.span.kind": "TOOL" if s["name"].startswith("tool:")
+                                               else SPAN_KIND.get(s["name"], "CHAIN"),
                                                **_attrs(s["attrs"])})
         if "error" in s["attrs"]:
             child.set_status(trace.Status(trace.StatusCode.ERROR, str(s["attrs"]["error"])[:200]))

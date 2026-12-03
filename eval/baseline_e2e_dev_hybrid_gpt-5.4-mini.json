@@ -1,0 +1,22 @@
+{
+ "split": "dev",
+ "pipeline": "rag-mastery Phase 6 hybrid recorded answers",
+ "judge": "gpt-5.4-mini",
+ "generator": "gpt-4o-mini",
+ "metrics": {
+  "correct": 0.9,
+  "correct_ci": [
+   0.8166666666666667,
+   0.9666666666666667
+  ],
+  "refused_ok": 1.0,
+  "false_refusals": 4,
+  "faithfulness": 0.9355867346938777,
+  "prompt_tokens": null,
+  "latency_p50_s": 1.4923495830007596,
+  "cost_per_q": 0.0008671595588235294,
+  "multihop_correct": 1.0,
+  "agent_share": 0.17647058823529413,
+  "agent_cost_per_q": 0.0035173791666666663
+ }
+}

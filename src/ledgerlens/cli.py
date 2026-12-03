@@ -5,13 +5,16 @@ import sys
 
 
 def cmd_ingest(args) -> None:
+    from ledgerlens import config
     from ledgerlens.embeddings import Embedder
     from ledgerlens.ingest.edgar import Edgar
     from ledgerlens.ingest.pipeline import ingest
+    from ledgerlens.llm import LLM
     from ledgerlens.workspace import Workspace
 
     embedder = Embedder()
-    results = ingest([t.upper() for t in args.tickers], args.years, Workspace(), embedder, Edgar())
+    llm = None if args.no_relations else LLM(config.PLANNER_MODEL)
+    results = ingest([t.upper() for t in args.tickers], args.years, Workspace(), embedder, Edgar(), llm=llm)
     n = {a: sum(r.action == a for r in results) for a in ("indexed", "embedded", "skipped")}
     print(f"\n{len(results)} filings ({embedder.model}): " + ", ".join(f"{v} {k}" for k, v in n.items()))
 
@@ -38,9 +41,21 @@ def cmd_ask(args) -> None:
     from ledgerlens.platform import telemetry
     from ledgerlens.service import Service
 
-    r = Service(build_pipeline(args.index, args.k)).ask(args.question)
+    def progress(e: dict) -> None:
+        if e.get("tool_calls"):
+            print("  agent step {}: ".format(e["step"]) + "; ".join(
+                f"{c['name']}({', '.join(f'{k}={v!r}' for k, v in c['args'].items() if v is not None)})"
+                for c in e["tool_calls"]))
+        elif e["node"] == "finalize":
+            print(f"  agent stopped: {e['stop_reason']}")
+
+    r = Service(build_pipeline(args.index, args.k)).ask(args.question, mode=args.mode, on_event=progress)
     telemetry.flush()
     print(f"\n{r.answer}\n")
+    if r.route:
+        a = r.agent
+        print(f"route: {r.route} ({r.route_reason})" + (f"; {a['steps']} steps, {a['tool_calls']} tool calls, "
+                                                       f"stop: {a['stop_reason'] or 'answered'}" if a else ""))
     if r.plan and (r.plan["overrides"] or len(r.plan["sub_questions"]) > 1):
         print(f"plan ({r.plan['planner']}): " + " | ".join(f"{s['ticker'] or '*'} {s['filing_years'] or ''} {s['question']}"
                                                           for s in r.plan["sub_questions"]))
@@ -118,6 +133,69 @@ def cmd_eval_answers(args) -> None:
     _gate(e2e.baseline_path(args.split, judge_model), record, lambda base: compare(summary, base), args.save_baseline)
 
 
+def cmd_eval_routing(args) -> None:
+    from ledgerlens.evaluation import agentic
+    from ledgerlens.evaluation import end_to_end as e2e
+    from ledgerlens.evaluation.retrieval import eval_workspace
+    from ledgerlens.ingest.relations import extract_relations, load_relations
+    from ledgerlens.llm import LLM
+
+    pipe = e2e.eval_pipeline("openai", offline=True)
+    r = agentic.routing(pipe, agentic.items("dev"))
+    print(f"\nrouting: {r['to_agent']}/{len(r['routes'])} dev questions to the agent; "
+          f"{len(r['mismatches'])} differ from the recorded Hybrid run")
+    for i, why in r["reasons"].items():
+        if r["routes"][i] == "agent":
+            print(f"  agent  {i:14s} {why}")
+    ws = eval_workspace()
+    extract_relations(ws, LLM(e2e.REPLAY_GENERATOR, "openai", offline=True), log=lambda _: None)
+    edges = load_relations(ws)
+    rel = agentic.relations_diff(edges)
+    print(f"relations: {len(edges)} edges extracted (from the cache); {len(rel)} differ from the recorded graph")
+    diffs = [f"route {i}: recorded {a}, now {b}" for i, (a, b) in r["mismatches"].items()] + rel
+    if diffs:
+        print(f"\nGATE FAILED: {len(diffs)} differences\n  " + "\n  ".join(diffs))
+        sys.exit(1)
+    print("\ngate passed: routes = replay_hybrid_dev.json, relations = baseline_relations.json")
+
+
+def cmd_eval_agent(args) -> None:
+    from ledgerlens import config
+    from ledgerlens.evaluation import agentic
+    from ledgerlens.evaluation import end_to_end as e2e
+
+    items = agentic.items(args.split)
+    if args.save_baseline and args.mode != "regrade":
+        raise SystemExit("--save-baseline: only --mode regrade records a baseline (graded FIXED answers)")
+    if args.mode == "regrade":
+        if not agentic.fixture_path(args.pipeline, args.split).exists():
+            raise SystemExit(f"no recorded {args.pipeline} answers for {args.split}")
+        rows, generator = agentic.recorded(args.pipeline, args.split, items), e2e.REPLAY_GENERATOR
+    else:
+        generator = args.generator or config.CHAT_MODEL
+        pipe = agentic.eval_hybrid(generator)
+        mode = "auto" if args.pipeline == "hybrid" else "agent"
+        print(f"answering {len(items)} {args.split} questions ({args.pipeline}, {generator})...")
+        rows = agentic.run(pipe, items, mode)
+    print(f"grading with {args.judge}...")
+    e2e.grade(items, rows, e2e.judge_llm(args.judge))
+    summary = agentic.summarize(items, rows)
+    print("\n" + agentic.report(items, rows, summary, f"{args.split} {args.pipeline} [{args.mode}] judge={args.judge}"))
+    if args.mode == "regrade":
+        agree, flips = e2e.agreement(items, rows)
+        print(f"\nverdict agreement with the recorded {e2e.REPLAY_JUDGE} verdicts: {agree:.3f} ({len(flips)} differ)")
+        print("\n".join(flips))
+    out = config.DATA_DIR / "eval" / "results" / f"{args.split}_{args.pipeline}_{args.mode}_{generator}_{args.judge}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(rows, indent=1))
+    print(f"\nanswers and verdicts -> {out.relative_to(config.ROOT)}")
+    compare = agentic.compare_tolerant if args.mode == "live" else e2e.compare_exact
+    record = {"split": args.split, "pipeline": f"rag-mastery Phase 6 {args.pipeline} recorded answers",
+              "judge": args.judge, "generator": generator, "metrics": summary}
+    _gate(agentic.baseline_path(args.pipeline, args.split, args.judge), record, lambda base: compare(summary, base),
+          args.save_baseline)
+
+
 def _gate(path, out: dict, compare, save: bool) -> None:
     """Record `out` as the baseline, or compare with the stored one and exit 1 on any difference."""
     if save:
@@ -156,12 +234,15 @@ def main() -> None:
     p = sub.add_parser("ingest", help="download and index the latest 10-K filings of tickers (idempotent)")
     p.add_argument("tickers", nargs="+")
     p.add_argument("--years", type=int, default=2, help="how many of the latest 10-Ks per ticker")
+    p.add_argument("--no-relations", action="store_true", help="skip company-relation extraction (LLM calls)")
     p.set_defaults(fn=cmd_ingest)
 
     p = sub.add_parser("ask", help="answer a question from the indexed filings, with citations")
     p.add_argument("question")
     p.add_argument("--index", choices=["structctx350", "parent-child"], default="structctx350")
     p.add_argument("-k", type=int, default=6, help="passages given to the LLM")
+    p.add_argument("--mode", choices=["auto", "pipeline", "agent"], default="auto",
+                   help="auto: the router picks pipeline or agent")
     p.add_argument("--show-context", action="store_true", help="print the sources as JSON")
     p.set_defaults(fn=cmd_ask)
 
@@ -180,6 +261,20 @@ def main() -> None:
                                          "real corpus (no API calls), vs the stored baseline")
     e.add_argument("--save-baseline", action="store_true")
     e.set_defaults(fn=cmd_eval_guardrails)
+
+    e = ev.add_parser("routing", help="router decisions and the relation graph vs the recorded runs (offline, exact)")
+    e.set_defaults(fn=cmd_eval_routing)
+
+    e = ev.add_parser("agent", help="agent / hybrid answers (golden + multi-hop) graded by an LLM judge vs the baseline")
+    e.add_argument("--pipeline", choices=["hybrid", "agent"], default="hybrid",
+                   help="hybrid: the router picks per question; agent: every question goes to the agent")
+    e.add_argument("--mode", choices=["regrade", "live"], default="live",
+                   help="regrade: rag-mastery's recorded answers (sets the baseline); live: ours (API calls)")
+    e.add_argument("--split", default="dev", choices=["dev", "test3"])
+    e.add_argument("--generator", help="live only: the agent's and generator's model (default: CHAT_MODEL)")
+    e.add_argument("--judge", default=None, help="default: JUDGE_MODEL")
+    e.add_argument("--save-baseline", action="store_true", help="regrade only")
+    e.set_defaults(fn=cmd_eval_agent)
 
     e = ev.add_parser("answers", help="end-to-end answers graded by an LLM judge vs the stored baseline")
     e.add_argument("--mode", choices=["replay", "regrade", "live"], default="replay",

@@ -209,9 +209,9 @@ def compare_exact(s: dict, base: dict, tol: float = 1e-9) -> list[str]:
             if not _close(s.get(m), want, tol)]
 
 
-def compare_tolerant(s: dict, base: dict) -> list[str]:
+def compare_tolerant(s: dict, base: dict, rules: dict | None = None) -> list[str]:
     out = []
-    for m, (direction, tol) in RULES.items():
+    for m, (direction, tol) in (rules or RULES).items():
         b, c = base["metrics"].get(m), s.get(m)
         if b is None or c is None:
             continue

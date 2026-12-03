@@ -22,12 +22,12 @@ from ledgerlens.platform import resilience, telemetry
 from ledgerlens.platform import trace as traces
 from ledgerlens.platform.access import LOCAL, User
 from ledgerlens.platform.cache import ExactCache
-from ledgerlens.platform.limits import RateLimiter, SpendLimiter, estimate_cost
+from ledgerlens.platform.limits import RateLimiter, SpendLimiter
 from ledgerlens.platform.resilience import BREAKERS
 from ledgerlens.query.planner import PROMPT_VERSION
 
 # Answer.refused_by -> (refusal code, HTTP status). Router and generator refusals are ordinary answers (200).
-REFUSAL_HTTP = {"access": ("access_denied", 403)}
+REFUSAL_HTTP = {"access": ("access_denied", 403), "access_violation": ("access_violation", 403)}
 
 
 @dataclass
@@ -52,6 +52,9 @@ class Response:
     degraded: list[str] = field(default_factory=list)
     pii_redacted: list[str] = field(default_factory=list)
     plan: dict | None = None
+    route: str | None = None  # pipeline | agent: what answered
+    route_reason: str = ""
+    agent: dict | None = None  # agent runs: stop_reason, steps, tool calls, cost...
     cost_usd: float = 0.0
     latency_ms: float = 0.0
 
@@ -89,10 +92,12 @@ class Service:
         """0.0, or the seconds to wait (rate limited). The API calls it before any work, to answer 429."""
         return self.rate.check(user.id, user.rpm)
 
-    def ask(self, question: str, user: User = LOCAL) -> Response:
+    def ask(self, question: str, user: User = LOCAL, mode: str = "auto", on_event=None) -> Response:
+        """mode: auto (the router decides) | pipeline | agent. on_event(dict): agent progress, for streaming."""
         t0 = time.perf_counter()
         resilience.start_request()
-        tr = traces.Trace("ask", user=user.id, scope=",".join(user.scope()), version=self.version)
+        tr = traces.Trace("ask", user=user.id, scope=",".join(user.scope()), version=self.version, mode=mode)
+        cache_scope = (*user.scope(), f"mode={mode}")  # a forced route is a different answer
         reserved: list[float] = []  # the spend check's estimate, settled against the actual generation cost
         generation_cost = 0.0
         resp = Response(trace_id=tr.id, answer="")
@@ -105,7 +110,7 @@ class Service:
             resp.pii_redacted = inp.pii
             if self.s.cache:
                 with tr.span("cache_lookup") as sp:
-                    hit = self.cache.get(inp.redacted, user.scope())
+                    hit = self.cache.get(inp.redacted, cache_scope)
                     sp["result"] = "hit" if hit else "miss"
                 if hit:
                     resp = Response(**{**hit, "trace_id": tr.id, "cache": "hit", "cost_usd": 0.0,
@@ -115,23 +120,21 @@ class Service:
             else:
                 resp.cache = "off"
 
-            def spend_check(messages: list[dict]) -> None:
-                if self.pipeline.llm.stub:
-                    return
+            def spend_check(est: float) -> None:
+                """Reserve an upper bound before the LLM work (one generation, or the agent's whole budget)."""
                 with tr.span("spend_check") as sp:
-                    tokens, est = estimate_cost(self.pipeline.llm.model, messages, self.pipeline.max_output_tokens or 0)
-                    sp.update(estimated_input_tokens=tokens, estimated_cost_usd=round(est, 6))
+                    sp["estimated_cost_usd"] = round(est, 6)
                     if not self.spend.reserve(user.id, user.daily_usd, est):
                         sp["blocked"] = True
                         raise Refusal("spend_limit",
                                       f"Daily usage limit reached (${user.daily_usd:.2f}). Try again tomorrow.", 429)
                     reserved.append(est)
 
-            a = self.pipeline.ask(inp.for_llm(self.s.pii_to_llm), tr, user, spend_check)
-            generation_cost = (a.generation.cost_usd or 0.0) if a.generation else 0.0
+            a = self.pipeline.ask(inp.for_llm(self.s.pii_to_llm), tr, user, spend_check, mode, on_event)
+            generation_cost = ((a.generation.cost_usd or 0.0) if a.generation else 0.0) + a.agent_cost_usd
             resp = self._response(tr, a, resp)
             if self.s.cache and self._cacheable(a):
-                self.cache.put(inp.redacted, user.scope(), {k: v for k, v in resp.to_dict().items()
+                self.cache.put(inp.redacted, cache_scope, {k: v for k, v in resp.to_dict().items()
                                                             if k not in ("latency_ms", "cache", "pii_redacted")})
             tr.set(outcome=f"refused:{a.refused_by}" if a.refused else "answered", answer=redact(a.text)[0],
                    refused_by=a.refused_by, checks_passed=(a.checks or {}).get("passed"),
@@ -151,7 +154,7 @@ class Service:
             resp.degraded = resilience.current()
             resp.latency_ms = round((time.perf_counter() - t0) * 1000, 1)
             tr.set(degraded=resp.degraded, cache=resp.cache, cost_usd=round(resp.cost_usd, 6),
-                   route=resp.plan["route"] if resp.plan else None)
+                   route=resp.route)
             record = tr.record()
             if self.s.write_traces:
                 traces.write(record)
@@ -166,6 +169,7 @@ class Service:
         resp.plan = {"route": a.plan.route, "planner": a.plan.planner, "overrides": a.plan.overrides,
                      "sub_questions": a.plan.sub_questions}
         resp.cost_usd = a.cost_usd
+        resp.route, resp.route_reason, resp.agent = a.route, a.route_reason, a.agent
         return resp
 
     @staticmethod

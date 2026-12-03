@@ -1,1 +1,1 @@
-"""ReAct agent, tools, step/token/cost budgets, and the router that picks the pipeline or the agent."""
+"""ReAct agent over the filings (LangGraph) and the router that decides when to use it instead of the pipeline."""

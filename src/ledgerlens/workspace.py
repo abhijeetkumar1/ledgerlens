@@ -2,6 +2,7 @@
 
     <root>/filings.json                      registry: one entry per accession (what was chunked and embedded, how)
     <root>/chunks/<set>/<TICKER>_FY<year>_<accession>.jsonl   chunk rows per chunk set and filing
+    <root>/relations/<filing key>.json       company relations of a ticker's latest filing (ingest.relations)
     <root>/qdrant/                           embedded Qdrant (unless QDRANT_URL points at a server)
 
 The default workspace is data/index. The eval gate uses its own (data/eval, collection prefix "eval_") over a pinned
@@ -69,6 +70,15 @@ class Workspace:
     def read_chunks(self, chunk_set: str, key: str) -> list[dict]:
         text = self.chunk_path(chunk_set, key).read_text()
         return [json.loads(line) for line in text.splitlines() if line]
+
+    # ---- company relations (ingest.relations)
+    def relations_path(self, key: str) -> Path:
+        return self.root / "relations" / f"{key}.json"
+
+    def write_relations(self, key: str, edges: list[dict]) -> None:
+        p = self.relations_path(key)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps(edges, indent=1, ensure_ascii=False))
 
     def load_rows(self, chunk_set: str) -> list[dict]:
         """All rows of a chunk set over the registered filings, in a stable order (by ticker, fiscal year, accession):
