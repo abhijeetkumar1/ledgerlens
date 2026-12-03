@@ -1,0 +1,13 @@
+# the image holds code and the lock file only: data, caches and secrets are mounted at run time
+.git
+.venv
+.cache
+data
+.env
+.env.*
+!.env.example
+**/__pycache__
+.pytest_cache
+.ruff_cache
+CLAUDE.md
+*.tar.zst

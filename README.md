@@ -50,6 +50,34 @@ A Streamlit client of the API, with two pages:
   first token p50/p95, latency and spend per stage, outcomes, grounding-check pass rate, fallbacks, cache hits, route
   mix, drift of the best rerank score (PSI, recent window vs before), thumbs-down answers, low faithfulness scores.
 
+## Docker
+
+```bash
+cp .env.example .env        # OPENAI_API_KEY, SEC_USER_AGENT (or LLM_PROVIDER=stub)
+docker compose up -d        # qdrant, phoenix, api, ui
+docker compose run --rm api ledgerlens ingest AAPL MSFT NVDA TSLA AMZN GOOGL --years 2   # first run: fill Qdrant
+```
+
+UI http://localhost:8501 · API http://localhost:8000 · Phoenix traces http://localhost:6006. One image (CPU-only
+PyTorch) runs the API, the UI and the CLI. The vectors live in the Qdrant server; `./data` (filings, traces, feedback)
+and `./.cache` (vectors and LLM outputs by content hash) are mounted, so re-ingesting reuses everything already
+embedded or extracted. Keys stay in `.env`, never in the image. Rate limits, spend limits and the answer cache are
+per process: fine for one API process; several replicas would move them to Redis.
+
+## CI
+
+`.github/workflows/ci.yml`, on every push and pull request:
+
+| Job | What |
+|---|---|
+| test | ruff, pytest (fakes: no data, no network) |
+| gates | every offline regression gate above, exact, on Linux CPU: retrieval and probes (hf, openai), guardrails, routing and relations, answer replay and regrade (dev, test2), hybrid and agent regrade |
+| docker | the image builds, imports, has no CUDA; the compose file is valid |
+
+The gates need data git doesn't hold (cached vectors and LLM outputs, the 10 eval filings, 60 MB compressed): a
+release asset (`scripts/eval_bundle.py`), so CI calls neither OpenAI nor EDGAR. The exact gates hold on Linux CPU:
+the reranker's scores there reproduce the Apple-GPU numbers to the last rank.
+
 ## API
 
 | Endpoint | |

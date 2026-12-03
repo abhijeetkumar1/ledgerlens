@@ -40,7 +40,7 @@ def setup_eval_index(provider: str, log=print) -> tuple[Workspace, Embedder]:
     """The pinned eval corpus, indexed for this embedder (idempotent: a no-op once built)."""
     ws, embedder = eval_workspace(), eval_embedder(provider)
     log(f"eval corpus -> {ws.root} ({embedder.model}{', offline cache' if embedder.offline else ''})")
-    results = ingest_filings(corpus_filings(), ws, embedder, Edgar() if config.SEC_USER_AGENT else None, log=log)
+    results = ingest_filings(corpus_filings(), ws, embedder, Edgar(), log=log)
     if any(r.action != "skipped" for r in results):
         ws.reopen_store()  # search what later runs will see (see Workspace.reopen_store)
     return ws, embedder

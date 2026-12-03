@@ -50,3 +50,11 @@ SEC_USER_AGENT = os.getenv("SEC_USER_AGENT", "")  # SEC requires "Name email"
 DATA_DIR = Path(os.getenv("LEDGERLENS_DATA_DIR", ROOT / "data"))
 CACHE_DIR = Path(os.getenv("LEDGERLENS_CACHE_DIR", ROOT / ".cache"))
 EVAL_DIR = ROOT / "eval"
+
+
+def display_path(path: Path) -> str:
+    """A path for messages: relative to the repo when inside it (DATA_DIR may be elsewhere, e.g. /data in Docker)."""
+    try:
+        return str(path.relative_to(ROOT))
+    except ValueError:
+        return str(path)

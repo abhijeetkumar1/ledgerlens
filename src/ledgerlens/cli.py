@@ -125,7 +125,7 @@ def cmd_eval_answers(args) -> None:
     out = config.DATA_DIR / "eval" / "results" / f"{args.split}_{args.mode}_{tag}{judge_model}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(rows, indent=1))
-    print(f"\nanswers and verdicts -> {out.relative_to(config.ROOT)}")
+    print(f"\nanswers and verdicts -> {config.display_path(out)}")
 
     compare = e2e.compare_tolerant if args.mode == "live" else e2e.compare_exact
     record = {"split": args.split, "pipeline": "rag-mastery P5 structctx350 recorded answers", "judge": judge_model,
@@ -190,7 +190,7 @@ def cmd_eval_agent(args) -> None:
     out = config.DATA_DIR / "eval" / "results" / f"{args.split}_{args.pipeline}_{args.mode}_{generator}_{args.judge}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(rows, indent=1))
-    print(f"\nanswers and verdicts -> {out.relative_to(config.ROOT)}")
+    print(f"\nanswers and verdicts -> {config.display_path(out)}")
     if args.split == "test3":
         print("test3 is held out: no gate (compare runs with scripts/compare_runs.py)")
         return
@@ -225,6 +225,7 @@ def cmd_ui(args) -> None:
 
     app = Path(__file__).parent / "ui" / "app.py"
     subprocess.run([sys.executable, "-m", "streamlit", "run", str(app), "--server.port", str(args.port),
+                    "--server.address", args.host,
                     "--server.headless", "true", "--browser.gatherUsageStats", "false"], check=False)
 
 
@@ -338,6 +339,7 @@ def main() -> None:
     p.set_defaults(fn=cmd_serve)
 
     p = sub.add_parser("ui", help="run the Streamlit UI (Ask + Operations); needs the API (API_URL)")
+    p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8501)
     p.set_defaults(fn=cmd_ui)
     args = parser.parse_args()

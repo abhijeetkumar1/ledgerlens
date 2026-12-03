@@ -39,14 +39,16 @@ class Filing:
 
 class Edgar:
     def __init__(self, user_agent: str = config.SEC_USER_AGENT, raw_dir: Path | None = None):
-        if not user_agent or "@" not in user_agent:
-            raise SystemExit("Set SEC_USER_AGENT='Your Name you@example.com' in .env (SEC requires it)")
-        self.http = httpx.Client(headers={"User-Agent": user_agent}, timeout=60, follow_redirects=True)
+        # checked on the first request, not here: reading already-downloaded filings (data/raw) needs no network
+        self.user_agent = user_agent
+        self.http = httpx.Client(headers={"User-Agent": user_agent or "-"}, timeout=60, follow_redirects=True)
         self.raw_dir = raw_dir or config.DATA_DIR / "raw"
         self._tickers: dict[str, int] | None = None
         self._submissions: dict[int, dict] = {}
 
     def _get(self, url: str) -> httpx.Response:
+        if not self.user_agent or "@" not in self.user_agent:
+            raise SystemExit("Set SEC_USER_AGENT='Your Name you@example.com' in .env (SEC requires it)")
         time.sleep(DELAY_S)
         resp = self.http.get(url)
         resp.raise_for_status()

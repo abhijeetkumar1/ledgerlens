@@ -94,7 +94,7 @@ def main() -> None:
     for split, name in REPLAY.items():
         path = e2e.replay_path(split)
         path.write_text(json.dumps(replay_fixture(rm, split, name), indent=1) + "\n")
-        print(f"replay fixture -> {path.relative_to(config.ROOT)}")
+        print(f"replay fixture -> {config.display_path(path)}")
 
         # the planner, through the cache: copies its entries; then the sub-question vectors those plans need
         pipe = e2e.eval_pipeline("openai", offline=True, seed_from=rm / ".cache/chat_json")
@@ -128,7 +128,7 @@ def seed_phase6(rm: Path, emb: Embedder) -> None:
     chat_cache = rm / ".cache/chat_json"
     items = multihop_items(rm)
     agentic.multihop_path().write_text("\n".join(json.dumps(x, ensure_ascii=False) for x in items) + "\n")
-    print(f"multi-hop questions -> {agentic.multihop_path().relative_to(config.ROOT)} ({len(items)})")
+    print(f"multi-hop questions -> {config.display_path(agentic.multihop_path())} ({len(items)})")
 
     recorded = json.loads((rm / "phase6_agentic_rag/results/dev_answers.json").read_text())
     keep = ("id", "answer", "refused", "refused_by", "passages", "hit_ids", "n_evidence", "latency_s", "stop_reason",
@@ -138,7 +138,7 @@ def seed_phase6(rm: Path, emb: Embedder) -> None:
         path = agentic.fixture_path(ours, "dev")
         path.write_text(json.dumps({"source": f"rag-mastery phase6_agentic_rag/results/dev_answers.json [{theirs}]",
                                     "generator": e2e.REPLAY_GENERATOR, "rows": rows}, indent=1) + "\n")
-        print(f"replay fixture -> {path.relative_to(config.ROOT)} ({len(rows)} answers)")
+        print(f"replay fixture -> {config.display_path(path)} ({len(rows)} answers)")
 
     # relations: re-extract on the eval corpus through rag-mastery's cache, check against its graph, keep as baseline
     ws = eval_workspace()
