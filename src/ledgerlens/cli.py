@@ -1,6 +1,7 @@
 """`ledgerlens` command line. Subcommands are filled in as modules are migrated from rag-mastery."""
 import argparse
 import json
+import os
 import sys
 
 
@@ -343,6 +344,8 @@ def main() -> None:
     p.add_argument("--port", type=int, default=8501)
     p.set_defaults(fn=cmd_ui)
     args = parser.parse_args()
+    if args.cmd == "eval":
+        os.environ.setdefault("RERANK_CACHE", "on")  # see retrieval.rerank: reruns and CI replay recorded scores
     if getattr(args, "judge", "unset") is None:
         from ledgerlens import config
 

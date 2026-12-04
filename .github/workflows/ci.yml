@@ -10,7 +10,7 @@ on:
 permissions: {contents: read}
 concurrency: {group: "ci-${{ github.ref }}", cancel-in-progress: true}
 env:
-  EVAL_DATA_RELEASE: eval-data-v1
+  EVAL_DATA_RELEASE: eval-data-v2
   UV_VERSION: "0.9.26"
 
 jobs:
@@ -30,8 +30,9 @@ jobs:
     # arm64: the baselines were recorded on Apple silicon and reproduce exactly on Linux arm64; on x86 the dense
     # scores differ in the last bits (other float kernels) and flip a near-tie in the RRF-only configurations
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 60
-    env: {MODERATION: "0", OTEL_EXPORT: "0"}
+    timeout-minutes: 30
+    # RERANK_CACHE=strict: the reranker scores recorded with the baselines, never recomputed here
+    env: {MODERATION: "0", OTEL_EXPORT: "0", RERANK_CACHE: strict}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -42,7 +43,7 @@ jobs:
         run: |
           gh release download "$EVAL_DATA_RELEASE" --pattern eval-data.tar.zst
           uv run python scripts/eval_bundle.py unpack eval-data.tar.zst && rm eval-data.tar.zst
-      - name: Hugging Face models (embedder, reranker)
+      - name: Hugging Face models (the embedder; the reranker's scores come from the bundle)
         uses: actions/cache@v4
         with: {path: ~/.cache/huggingface, key: "hf-${{ hashFiles('src/ledgerlens/config.py') }}"}
       - name: Eval index (rebuilt when the corpus or the ingest code changes)

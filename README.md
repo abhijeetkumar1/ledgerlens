@@ -2,10 +2,11 @@
 
 Ask questions about public companies' SEC 10-K filings and get answers with citations you can click through to the source passages, plus checks that every number in the answer appears in the cited text.
 
-> Status: early. The components are being migrated from the experiments in
-> [rag-mastery](https://github.com/abhijeetkumar1/rag-mastery), where each design choice was measured on held-out golden sets.
+> Built from the experiments in [rag-mastery](https://github.com/abhijeetkumar1/rag-mastery), where each design
+> choice was measured on held-out golden sets; every component here is held to those measurements by regression
+> gates in CI. Validated end to end with gpt-4o-mini on a pre-registered held-out set (see Pipeline or agent).
 
-## Architecture (target)
+## Architecture
 
 ```
 ingest:  EDGAR ─► parse ─► structure (tables + headers) ─► contextual chunks ─► embed ─► Qdrant + BM25
@@ -74,9 +75,11 @@ per process: fine for one API process; several replicas would move them to Redis
 | gates | every offline regression gate above, exact, on Linux CPU: retrieval and probes (hf, openai), guardrails, routing and relations, answer replay and regrade (dev, test2), hybrid and agent regrade |
 | docker | the image builds, imports, has no CUDA; the compose file is valid |
 
-The gates need data git doesn't hold (cached vectors and LLM outputs, the 10 eval filings, 60 MB compressed): a
-release asset (`scripts/eval_bundle.py`), so CI calls neither OpenAI nor EDGAR. The exact gates hold on Linux CPU:
-the reranker's scores there reproduce the Apple-GPU numbers to the last rank.
+The gates need data git doesn't hold (cached vectors, LLM outputs and reranker scores, the 10 eval filings): a
+release asset (`scripts/eval_bundle.py`), so CI calls neither OpenAI nor EDGAR and replays the reranker scores
+recorded with the baselines (`RERANK_CACHE=strict`: a missing score fails the gate instead of being recomputed on
+other hardware). They run on an arm64 runner: the baselines reproduce exactly on Linux arm64, while on x86 the dense
+scores differ in the last bits and flip a near-tie in the RRF-only configurations.
 
 ## API
 

@@ -7,6 +7,7 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
+from ledgerlens import config
 from ledgerlens.platform import resilience, telemetry
 from ledgerlens.platform.access import User, denied, load_users, violations
 from ledgerlens.platform.cache import ExactCache, normalize
@@ -114,3 +115,25 @@ def test_otel_export_rebuilds_the_tree_and_redacts(monkeypatch):
 def test_user_defaults():
     u = User("x")
     assert u.allows("ANY") and u.scope() == ("*",)
+
+
+def test_rerank_score_cache_modes(tmp_path, monkeypatch):
+    from ledgerlens.retrieval import rerank
+    monkeypatch.setattr(config, "CACHE_DIR", tmp_path)
+    calls = []
+
+    class Model:
+        def predict(self, pairs, batch_size):
+            calls.append(len(pairs))
+            return [float(len(t)) for _, t in pairs]
+
+    monkeypatch.setattr(rerank, "_model", lambda name: Model())
+    monkeypatch.setenv("RERANK_CACHE", "off")
+    assert rerank.rerank_scores("q", ["a", "bbb"]) == [1.0, 3.0] and not (tmp_path / "rerank").exists()
+    monkeypatch.setenv("RERANK_CACHE", "on")
+    rerank.rerank_scores("q", ["a", "bbb"])
+    assert rerank.rerank_scores("q", ["a", "bbb"]) == [1.0, 3.0] and calls == [2, 2]  # 2nd "on" call: from disk
+    monkeypatch.setenv("RERANK_CACHE", "strict")
+    assert rerank.rerank_scores("q", ["a", "bbb"]) == [1.0, 3.0]
+    with pytest.raises(rerank.RerankCacheMiss):
+        rerank.rerank_scores("q", ["other"])

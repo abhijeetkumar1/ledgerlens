@@ -2,6 +2,8 @@
 
   .cache/embeddings, .cache/chat_json   vectors and LLM outputs (planner plans, judge verdicts, relation extractions):
                                         with them the gates replay without any API call (CI has no key)
+  .cache/rerank                         cross-encoder scores (retrieval.rerank): CI replays them instead of running
+                                        the model on its CPU (~50 min -> minutes), strictly
   data/raw/<accession>.html             the 10 pinned eval filings (eval/corpus.json), so CI never calls EDGAR
 
 Run: uv run python scripts/eval_bundle.py pack [eval-data.tar.zst]     (here; then upload as a release asset)
@@ -28,8 +30,8 @@ def eval_filings() -> list[Path]:
 
 
 def pack(out: Path) -> None:
-    rel = [p.relative_to(config.ROOT) for p in [config.CACHE_DIR / "embeddings", config.CACHE_DIR / "chat_json",
-                                                  *eval_filings()]]
+    dirs = [config.CACHE_DIR / d for d in ("embeddings", "chat_json", "rerank")]
+    rel = [p.relative_to(config.ROOT) for p in [*dirs, *eval_filings()]]
     tar = subprocess.Popen(["tar", "-cf", "-", "-C", str(config.ROOT), *map(str, rel)], stdout=subprocess.PIPE)
     subprocess.run(["zstd", "-19", "-T0", "-q", "-f", "-o", str(out)], stdin=tar.stdout, check=True)
     if tar.wait():
