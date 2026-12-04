@@ -110,6 +110,11 @@ def test_otel_export_rebuilds_the_tree_and_redacts(monkeypatch):
     assert spans["rag.request"].attributes["question"] == "mail me at [EMAIL]"
     assert spans["child"].attributes["gen_ai.usage.input_tokens"] == 5
     assert spans["generate"].attributes["openinference.span.kind"] == "LLM"
+    # the keys Phoenix's columns read
+    assert spans["rag.request"].attributes["input.value"] == "mail me at [EMAIL]"
+    assert spans["generate"].attributes["llm.model_name"] == "m"
+    assert spans["child"].attributes["llm.token_count.prompt"] == 5
+    assert spans["rag.request"].status.status_code.name == "OK"
 
 
 def test_user_defaults():

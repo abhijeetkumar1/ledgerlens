@@ -6,7 +6,9 @@ never touches the OTel API.
   children    one per stage (plan, retrieve, injection_scan, relevance_floor, generate, output_checks, ...)
 Attribute names follow two conventions so backends can render them:
   OTel GenAI semantic conventions   gen_ai.request.model, gen_ai.usage.input_tokens / output_tokens
-  OpenInference (Phoenix)           openinference.span.kind = CHAIN | RETRIEVER | LLM | GUARDRAIL
+  OpenInference (Phoenix)           openinference.span.kind = CHAIN | RETRIEVER | LLM | GUARDRAIL, plus the keys
+                                    Phoenix's table columns read: input.value / output.value (root), llm.model_name and
+                                    llm.token_count.* (LLM spans). Status is OK, or ERROR on an "error" attr/outcome.
 Exporters: OTLP/HTTP to PHOENIX_COLLECTOR_ENDPOINT when it is listening at startup, and a JSONL file
 (data/otel/spans.jsonl) so the export can be inspected without any backend.
 
@@ -111,6 +113,27 @@ def _attrs(d: dict) -> dict:
     return out
 
 
+# OpenInference names Phoenix reads for its Input / Output / Model / Tokens columns (copies; the originals stay)
+OPENINFERENCE = {"question": "input.value", "answer": "output.value", "gen_ai.request.model": "llm.model_name",
+                 "gen_ai.usage.input_tokens": "llm.token_count.prompt",
+                 "gen_ai.usage.output_tokens": "llm.token_count.completion"}
+
+
+def _oi(a: dict) -> dict:
+    out = {**a, **{oi: a[k] for k, oi in OPENINFERENCE.items() if k in a}}
+    if isinstance(a.get("gen_ai.usage.input_tokens"), int) and isinstance(a.get("gen_ai.usage.output_tokens"), int):
+        out["llm.token_count.total"] = a["gen_ai.usage.input_tokens"] + a["gen_ai.usage.output_tokens"]
+    return out
+
+
+def _status(span, attrs: dict) -> None:
+    from opentelemetry.trace import Status, StatusCode
+    if "error" in attrs or attrs.get("outcome") == "error":
+        span.set_status(Status(StatusCode.ERROR, str(attrs.get("error", "error"))[:200]))
+    else:
+        span.set_status(Status(StatusCode.OK))
+
+
 def export_trace(record: dict) -> None:
     """One finished trace record -> an OTel span tree. No-op until setup_otel()."""
     if _tracer is None:
@@ -119,7 +142,8 @@ def export_trace(record: dict) -> None:
     t0 = int(datetime.fromisoformat(record["started_at"]).timestamp() * 1e9)
     root = _tracer.start_span("rag.request", start_time=t0, attributes={
         "openinference.span.kind": "CHAIN", "rag.trace_id": record["trace_id"], "rag.name": record["name"],
-        **_attrs(record["attrs"])})
+        **_oi(_attrs(record["attrs"]))})
+    _status(root, record["attrs"])
     # spans are recorded flat, appended when they END: a parent comes after its children and its interval contains
     # theirs. Timings are rounded to 0.1 ms, so a child must also START strictly after its parent.
     rec = record["spans"]
@@ -136,9 +160,8 @@ def export_trace(record: dict) -> None:
                                    start_time=t0 + int(s["start_ms"] * 1e6),
                                    attributes={"openinference.span.kind": "TOOL" if s["name"].startswith("tool:")
                                                else SPAN_KIND.get(s["name"], "CHAIN"),
-                                               **_attrs(s["attrs"])})
-        if "error" in s["attrs"]:
-            child.set_status(trace.Status(trace.StatusCode.ERROR, str(s["attrs"]["error"])[:200]))
+                                               **_oi(_attrs(s["attrs"]))})
+        _status(child, s["attrs"])
         otel[i] = child
     for i, child in otel.items():
         child.end(end_time=t0 + int(iv[i][1] * 1e6))
