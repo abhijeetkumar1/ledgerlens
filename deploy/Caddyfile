@@ -1,0 +1,25 @@
+# HTTPS for $DOMAIN (Let's Encrypt, automatic). The UI at /, the API under /api (prefix stripped).
+{$DOMAIN} {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# Prometheus metrics stay internal
+	@metrics path /api/metrics /api/metrics/*
+	respond @metrics 404
+
+	handle_path /api/* {
+		# no compression here: Server-Sent Events must reach the client token by token
+		reverse_proxy api:8000 {
+			flush_interval -1
+		}
+	}
+
+	handle {
+		encode zstd gzip
+		reverse_proxy ui:8501
+	}
+}

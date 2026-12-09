@@ -220,10 +220,20 @@ def cmd_eval_online(args) -> None:
             print(f"  {r['trace_id']} [{r['route']}] {r['faithfulness']:.2f}: {'; '.join(r['unsupported'])[:160]}")
 
 
+def refuse_unsafe_production(component: str) -> None:
+    """LEDGERLENS_ENV=production: exit before starting on demo settings."""
+    from ledgerlens import config
+
+    problems = config.production_problems(component)
+    if problems:
+        sys.exit(f"refusing to start the {component} with LEDGERLENS_ENV=production:\n  " + "\n  ".join(problems))
+
+
 def cmd_ui(args) -> None:
     import subprocess
     from pathlib import Path
 
+    refuse_unsafe_production("ui")
     app = Path(__file__).parent / "ui" / "app.py"
     subprocess.run([sys.executable, "-m", "streamlit", "run", str(app), "--server.port", str(args.port),
                     "--server.address", args.host,
@@ -232,6 +242,7 @@ def cmd_ui(args) -> None:
 
 def cmd_serve(args) -> None:
     import uvicorn
+    refuse_unsafe_production("api")
     uvicorn.run("ledgerlens.api.app:app", host=args.host, port=args.port, workers=args.workers)
 
 

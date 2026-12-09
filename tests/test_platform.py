@@ -82,6 +82,33 @@ def test_users_and_filters(tmp_path):
     assert Retriever.plan_filter({"ticker": "MSFT", "filing_years": []}, {"AAPL"}) == {"ticker": []}
 
 
+def test_production_refuses_demo_settings(tmp_path, monkeypatch):
+    for k, v in {"ENV": "production", "USERS_FILE": "", "QDRANT_URL": "http://qdrant:6333", "QDRANT_API_KEY": "",
+                 "GUARDRAIL_ON_FAIL": "warn", "UI_API_KEY": ""}.items():
+        monkeypatch.setattr(config, k, v)
+    api = config.production_problems("api")
+    assert len(api) == 3 and "USERS_FILE is not set" in api[0]
+    assert config.production_problems("ui") == ["UI_API_KEY is not set (the UI would offer the public demo keys)"]
+
+    monkeypatch.setattr(config, "USERS_FILE", str(config.ROOT / "users.example.json"))
+    assert "public demo keys" in config.production_problems("api")[0]
+    p = tmp_path / "users.json"
+    p.write_text(json.dumps([{"api_key": "demo-key-x", "id": "a"}, {"api_key": "short", "id": "b"}]))
+    monkeypatch.setattr(config, "USERS_FILE", str(p))
+    assert {"USERS_FILE contains demo keys (demo-key-*)", "USERS_FILE has an api_key shorter than 24 characters"} \
+        <= set(config.production_problems("api"))
+
+    p.write_text(json.dumps([{"api_key": "k" * 32, "id": "a"}]))
+    for k, v in {"QDRANT_API_KEY": "q", "GUARDRAIL_ON_FAIL": "withhold", "UI_API_KEY": "u" * 32}.items():
+        monkeypatch.setattr(config, k, v)
+    assert config.production_problems("api") == [] and config.production_problems("ui") == []
+    monkeypatch.setattr(config, "UI_API_KEY", "demo-key-all")
+    assert config.production_problems("ui") == ["UI_API_KEY is a demo key"]
+    monkeypatch.setattr(config, "ENV", "dev")  # outside production nothing is enforced
+    monkeypatch.setattr(config, "USERS_FILE", "")
+    assert config.production_problems("api") == []
+
+
 def test_trace_records_spans_and_errors():
     tr = Trace("t", q="x")
     with tr.span("a") as sp:

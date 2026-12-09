@@ -54,6 +54,8 @@ class FeedbackIn(BaseModel):
 def users_file() -> Path:
     if config.USERS_FILE:
         return Path(config.USERS_FILE)
+    if config.ENV == "production":  # `ledgerlens serve` refuses earlier; this covers other launchers
+        raise RuntimeError("LEDGERLENS_ENV=production needs USERS_FILE (no demo keys in production)")
     log.warning("USERS_FILE not set: using users.example.json (public demo keys)")
     return config.ROOT / "users.example.json"
 

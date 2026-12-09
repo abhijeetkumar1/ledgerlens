@@ -178,7 +178,7 @@ def page() -> None:
     st.caption("Questions about SEC 10-K filings, answered from the filings, with every number checked against the "
                "cited passage.")
     with st.sidebar:
-        users = demo_users()
+        users = {} if config.ENV == "production" else demo_users()  # never offer demo keys in production
         if config.UI_API_KEY:
             api_key = config.UI_API_KEY
         elif users:

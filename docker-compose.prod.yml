@@ -1,0 +1,57 @@
+# Production override: one public host behind Caddy (HTTPS), nothing else reachable from outside.
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+# Needs in .env: DOMAIN, QDRANT_API_KEY, UI_API_KEY (and OPENAI_API_KEY, SEC_USER_AGENT as usual), plus
+# secrets/users.json with real keys (README: "Deploying"). The API and UI refuse to start on demo settings.
+#   https://$DOMAIN          the UI
+#   https://$DOMAIN/api/...  the API (/metrics is not exposed)
+#   Phoenix: localhost only, over an SSH tunnel: ssh -L 6006:127.0.0.1:6006 <host>
+# Requires Docker Compose >= 2.24.4 (!reset / !override).
+services:
+  qdrant:
+    ports: !reset []
+    environment:
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY:?set QDRANT_API_KEY in .env}
+
+  phoenix:
+    ports: !override ["127.0.0.1:${PHOENIX_PORT:-6006}:6006"]
+
+  api:
+    ports: !reset []
+    environment:
+      LEDGERLENS_ENV: production
+      QDRANT_API_KEY: ${QDRANT_API_KEY:?set QDRANT_API_KEY in .env}
+      USERS_FILE: /run/secrets/users.json
+      GUARDRAIL_MODE: buffer       # nothing reaches the user before the output checks have run
+      GUARDRAIL_ON_FAIL: withhold  # an answer that fails them is replaced, not shown with a warning
+    secrets:
+      - source: users
+        target: users.json
+    restart: unless-stopped
+
+  ui:
+    ports: !reset []
+    environment:
+      LEDGERLENS_ENV: production
+      UI_API_KEY: ${UI_API_KEY:?set UI_API_KEY in .env}
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2.10
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      ui: {condition: service_healthy}
+    restart: unless-stopped
+
+secrets:
+  users:
+    file: ${USERS_FILE_HOST:-./secrets/users.json}
+
+volumes:
+  caddy_data:
+  caddy_config:

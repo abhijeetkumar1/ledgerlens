@@ -28,7 +28,8 @@ def point_id(chunk_id: str) -> str:
 
 def open_client(local_path: Path, url: str = config.QDRANT_URL) -> QdrantClient:
     if url:
-        return QdrantClient(url=url)
+        # plain http inside the compose network: the client warns about a key over http, harmless there
+        return QdrantClient(url=url, api_key=config.QDRANT_API_KEY or None)
     key = str(local_path)
     if key not in _local_clients:  # local mode takes a file lock on the directory: one client per process
         local_path.mkdir(parents=True, exist_ok=True)

@@ -65,6 +65,34 @@ and `./.cache` (vectors and LLM outputs by content hash) are mounted, so re-inge
 embedded or extracted. Keys stay in `.env`, never in the image. Rate limits, spend limits and the answer cache are
 per process: fine for one API process; several replicas would move them to Redis.
 
+### Deploying (one public host)
+
+`docker-compose.prod.yml` puts Caddy in front (HTTPS from Let's Encrypt) and publishes nothing else: the UI at
+`https://$DOMAIN`, the API under `https://$DOMAIN/api` (`/metrics` stays internal), Qdrant only on the compose network
+with an API key, Phoenix on the host's localhost (`ssh -L 6006:127.0.0.1:6006 <host>`). Point the domain's DNS at
+the host and open ports 80 and 443.
+
+```bash
+# .env: as above, plus
+DOMAIN=ledgerlens.example.com
+QDRANT_API_KEY=$(python -c "import secrets; print(secrets.token_urlsafe(32))")
+UI_API_KEY=...              # one of the keys in secrets/users.json: shared by every UI visitor, so give it tight limits
+
+# secrets/users.json (git-ignored), mounted as a compose secret; keys of 24+ characters, e.g. secrets.token_urlsafe(32)
+[{"api_key": "<ui key>", "id": "public-ui", "tickers": null, "rpm": 20, "daily_usd": 0.50},
+ {"api_key": "<your key>", "id": "owner", "tickers": null, "rpm": 60, "daily_usd": 2.0}]
+
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+docker compose -f docker-compose.yml -f docker-compose.prod.yml run --rm api ledgerlens ingest AAPL MSFT --years 2
+```
+
+With `LEDGERLENS_ENV=production` (set by the override) the API and the UI refuse to start on demo settings: no or
+example `USERS_FILE`, `demo-key-*` or short keys, a Qdrant server without a key, `GUARDRAIL_ON_FAIL` other than
+`withhold`, a missing or demo `UI_API_KEY`; the UI never offers the demo keys. The override also sets
+`GUARDRAIL_MODE=buffer`: an answer reaches the user only after the output checks, so the first token comes at the end
+of generation. Still single-host: limits, cache and traces are per process and on local disk (see above), there are
+no backups of the `qdrant` and `data` volumes, and nothing schedules `ledgerlens eval online` or alerts on it.
+
 ## CI
 
 `.github/workflows/ci.yml`, on every push and pull request:

@@ -13,6 +13,9 @@ dist/
 data/*
 !data/.gitkeep
 
+# production API keys (docker-compose.prod.yml)
+secrets/
+
 CLAUDE.md
 .DS_Store
 *.tar.zst

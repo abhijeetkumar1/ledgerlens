@@ -31,6 +31,8 @@ MODERATION = os.getenv("MODERATION", "1") == "1"            # OpenAI moderation 
 PII_TO_LLM = os.getenv("PII_TO_LLM", "redact").lower()     # redact | allow: what the LLM sees of PII in a question
 MAX_OUTPUT_TOKENS = int(os.getenv("MAX_OUTPUT_TOKENS", "600"))  # answer length bound = the spend check's reservation
 USERS_FILE = os.getenv("USERS_FILE", "")                    # API users (JSON); empty = users.example.json (demo keys)
+# production: the API and UI refuse to start on demo settings (production_problems below)
+ENV = os.getenv("LEDGERLENS_ENV", "dev").lower()            # dev | production
 # Streaming vs output checks: post = stream, then the verdict (low time to first token); buffer = hold the answer
 # until it is checked. GUARDRAIL_ON_FAIL=withhold replaces an answer that fails the checks (sources still shown).
 GUARDRAIL_MODE = os.getenv("GUARDRAIL_MODE", "post").lower()
@@ -44,6 +46,7 @@ API_URL = os.getenv("API_URL", "http://localhost:8000")
 UI_API_KEY = os.getenv("UI_API_KEY", "")                    # empty = pick a demo key in the UI
 
 QDRANT_URL = os.getenv("QDRANT_URL", "")          # empty = embedded local store under data/qdrant
+QDRANT_API_KEY = os.getenv("QDRANT_API_KEY", "")  # the Qdrant server's key (QDRANT__SERVICE__API_KEY on the server)
 PHOENIX_ENDPOINT = os.getenv("PHOENIX_COLLECTOR_ENDPOINT", "http://localhost:6006")
 SEC_USER_AGENT = os.getenv("SEC_USER_AGENT", "")  # SEC requires "Name email"
 
@@ -58,3 +61,37 @@ def display_path(path: Path) -> str:
         return str(path.relative_to(ROOT))
     except ValueError:
         return str(path)
+
+
+def production_problems(component: str) -> list[str]:
+    """Why `component` ("api" | "ui") must not start with LEDGERLENS_ENV=production: demo keys, an open Qdrant, answers
+    that fail the output checks shown anyway. Empty = fine, and always empty outside production."""
+    import json
+
+    if ENV != "production":
+        return []
+    problems = []
+    if component == "api":
+        path = Path(USERS_FILE) if USERS_FILE else None
+        if path is None:
+            problems.append("USERS_FILE is not set (the API would fall back to the public demo keys)")
+        elif path.resolve() == (ROOT / "users.example.json").resolve():
+            problems.append("USERS_FILE points at users.example.json (public demo keys)")
+        elif not path.is_file():
+            problems.append(f"USERS_FILE {path} does not exist")
+        else:
+            keys = [u.get("api_key", "") for u in json.loads(path.read_text())]
+            if any(k.startswith("demo-key") for k in keys):
+                problems.append("USERS_FILE contains demo keys (demo-key-*)")
+            if any(len(k) < 24 for k in keys):
+                problems.append("USERS_FILE has an api_key shorter than 24 characters")
+        if QDRANT_URL and not QDRANT_API_KEY:
+            problems.append("QDRANT_URL is set but QDRANT_API_KEY is not")
+        if GUARDRAIL_ON_FAIL != "withhold":
+            problems.append("GUARDRAIL_ON_FAIL must be withhold (answers failing the output checks would be shown)")
+    if component == "ui":
+        if not UI_API_KEY:
+            problems.append("UI_API_KEY is not set (the UI would offer the public demo keys)")
+        elif UI_API_KEY.startswith("demo-key"):
+            problems.append("UI_API_KEY is a demo key")
+    return problems
