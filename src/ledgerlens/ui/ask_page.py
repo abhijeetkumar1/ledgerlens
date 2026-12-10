@@ -125,13 +125,14 @@ def footer(r: dict, key: str, client: Client | None) -> None:
 
 
 def history(msgs: list[dict]) -> list[dict]:
-    """The turns sent with the next question: answered ones only (no errors or refusals), each as it was answered
-    (the standalone question of a follow-up), so a chain of follow-ups keeps resolving."""
+    """The turns sent with the next question: every one that completed, refusals included (an "I don't know" still
+    says what the user is asking about); errors are left out. Each as it was answered (the standalone question of a
+    follow-up), so a chain of follow-ups keeps resolving."""
     out = []
     for m in msgs:
         d = m["result"].get("done") or {}
-        if d.get("answer") and not d.get("refused_by") and not m["result"].get("error"):
-            out.append({"question": d.get("standalone_question") or m["question"], "answer": d["answer"]})
+        if d and not m["result"].get("error"):
+            out.append({"question": d.get("standalone_question") or m["question"], "answer": d.get("answer") or ""})
     return out[-MAX_TURNS:]
 
 

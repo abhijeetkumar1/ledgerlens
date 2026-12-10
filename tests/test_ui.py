@@ -118,18 +118,22 @@ def test_ask_page_sends_answered_turns_and_shows_the_rewrite(monkeypatch):
                          {"event": "done", "data": {**DONE, "standalone_question": standalone}}])
         if q == "broken":
             return iter([{"event": "error", "data": {"message": "Internal error", "code": "internal_error"}}])
+        if q.startswith("Unknown"):
+            return iter([{"event": "done", "data": {**DONE, "answer": "I don't know.", "refused_by": "llm"}}])
         return iter([{"event": k, "data": d} for k, d in EVENTS])
 
     monkeypatch.setattr(Client, "stream", stream)
     monkeypatch.setattr(Client, "ready", lambda self: None)
     at = AppTest.from_file(str(UI / "ask_page.py"), default_timeout=30).run()
-    for q in ("What was Microsoft's revenue?", "broken", "And Apple's?", "And in 2023?"):
+    for q in ("What was Microsoft's revenue?", "broken", "And Apple's?", "And in 2023?", "Unknown metric?", "And?"):
         at.chat_input[0].set_value(q).run()
     assert not at.exception
     first = {"question": "What was Microsoft's revenue?", "answer": DONE["answer"]}
     assert calls[0][1] == [] and calls[1][1] == [first] and calls[2][1] == [first]  # the failed turn isn't sent
     # a follow-up goes into the history as it was answered: its standalone question
     assert calls[3][1][-1] == {"question": "What was Apple's revenue?", "answer": DONE["answer"]}
+    # a refusal is still context: the user's question says what the conversation is about
+    assert calls[5][1][-1] == {"question": "Unknown metric?", "answer": "I don't know."}
     assert any("Answering: *What was Apple's revenue?*" in c.value for c in at.caption)
 
 
