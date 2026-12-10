@@ -138,6 +138,18 @@ def test_stream_event_order_post_mode(ws, tmp_path):
     assert kinds(again) == ["meta", "sources", "token", "checks", "done"] and again[-1][1]["cache"] == "hit"
 
 
+def test_history_rewrites_follow_ups_in_both_endpoints(ws, tmp_path):
+    c, h = client_for(service(ws, tmp_path)), {"X-API-Key": "k-all"}
+    turn = {"question": "What was WIDG total revenue?", "answer": "Total revenue was 9,876 [1]."}
+    body = {"question": "And what about ACME?", "history": [turn]}
+    r = c.post("/ask", json=body, headers=h).json()
+    assert r["standalone_question"].startswith("And what about ACME? (follow-up to:")
+    ev = sse(c.post("/ask/stream", json=body, headers=h).text)
+    assert kinds(ev)[:2] == ["meta", "rewrite"] and ev[-1][1]["standalone_question"] == r["standalone_question"]
+    assert c.post("/ask", json={**body, "history": [turn] * 21}, headers=h).status_code == 422  # bounded
+    assert c.post("/ask", json={**body, "history": [{"answer": "x"}]}, headers=h).status_code == 422
+
+
 def test_stream_refusal_is_an_error_event(ws, tmp_path):
     c = client_for(service(ws, tmp_path))
     r = c.post("/ask/stream", json={"question": "What was WIDG total revenue?"}, headers={"X-API-Key": "k-acme"})

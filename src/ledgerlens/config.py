@@ -39,6 +39,8 @@ GUARDRAIL_MODE = os.getenv("GUARDRAIL_MODE", "post").lower()
 GUARDRAIL_ON_FAIL = os.getenv("GUARDRAIL_ON_FAIL", "warn").lower()
 ONLINE_EVAL_RATE = float(os.getenv("ONLINE_EVAL_RATE", "0.1"))  # share of answers queued for the faithfulness judge
 WRITE_TRACES = os.getenv("WRITE_TRACES", "1") == "1"        # JSONL traces under data/traces
+# Request logs (traces, OTel spans file, feedback, online-eval queue) are deleted after this many days; 0 = never
+TRACE_RETENTION_DAYS = int(os.getenv("TRACE_RETENTION_DAYS", "30"))
 OTEL_EXPORT = os.getenv("OTEL_EXPORT", "1") == "1"          # OTel spans (Phoenix if listening + data/otel)
 
 # The Streamlit UI is a client of the API

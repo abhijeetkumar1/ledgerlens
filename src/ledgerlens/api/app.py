@@ -6,8 +6,11 @@ Endpoints
   GET  /health        liveness: the process is up (never touches a dependency)
   GET  /ready         readiness: index loaded, models warm, breaker states. 503 while starting (a load balancer only
                       routes traffic here once ready)
-  POST /ask           JSON in, JSON out; refusals carry their status (403 access, 422 input, 429 limits)
-  POST /ask/stream    Server-Sent Events: meta, route, step*, sources, token*, reset?, checks, done | error
+  POST /ask           JSON in, JSON out; refusals carry their status (403 access, 422 input, 429 limits). Optional
+                      `history`: the conversation so far, [{question, answer}] oldest first: a follow-up is
+                      rewritten into a standalone question (`standalone_question` in the response). Nothing is kept
+                      between requests: the client owns the conversation
+  POST /ask/stream    Server-Sent Events: meta, rewrite?, route, step*, sources, token*, reset?, checks, done | error
   POST /feedback      thumbs up/down (+ comment) on a trace_id
   GET  /me            the caller's limits and today's spend
   GET  /metrics       Prometheus text format
@@ -35,7 +38,7 @@ from sse_starlette.sse import EventSourceResponse
 
 from ledgerlens import config
 from ledgerlens.guardrails.input import MAX_QUESTION_CHARS
-from ledgerlens.platform import telemetry
+from ledgerlens.platform import retention, telemetry
 from ledgerlens.platform.access import User, load_users
 from ledgerlens.platform.accounts import AccountDisabled, Accounts
 from ledgerlens.service import Service
@@ -43,9 +46,19 @@ from ledgerlens.service import Service
 log = logging.getLogger("ledgerlens.api")
 
 
+class Turn(BaseModel):
+    question: str = Field(max_length=MAX_QUESTION_CHARS)
+    answer: str = Field(default="", max_length=20_000)
+
+
 class AskIn(BaseModel):
     question: str = Field(min_length=3, max_length=MAX_QUESTION_CHARS)
     mode: Literal["auto", "pipeline", "agent"] = "auto"
+    # only the last few turns are used (query.followup.MAX_TURNS); more are accepted, so a client can send its window
+    history: list[Turn] = Field(default_factory=list, max_length=20)
+
+    def turns(self) -> list[dict]:
+        return [t.model_dump() for t in self.history]
 
 
 class FeedbackIn(BaseModel):
@@ -88,7 +101,11 @@ def create_app(make_service: Callable[[], Service] = default_service) -> FastAPI
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         threading.Thread(target=start, daemon=True, name="startup").start()
+        stop = threading.Event()
+        if config.TRACE_RETENTION_DAYS > 0:  # delete old request logs now and daily (platform.retention)
+            threading.Thread(target=retention.run_daily, args=(stop, log.info), daemon=True, name="retention").start()
         yield
+        stop.set()
         telemetry.flush()
 
     app = FastAPI(title="LedgerLens", version="0.5", lifespan=lifespan)
@@ -138,12 +155,12 @@ def create_app(make_service: Callable[[], Service] = default_service) -> FastAPI
     @app.post("/ask")
     def ask(body: AskIn, user: Admitted, s: Svc):
         # a plain `def`: FastAPI runs it in a worker thread, the blocking pipeline doesn't block the event loop
-        r = s.ask(body.question, user, body.mode)
+        r = s.ask(body.question, user, body.mode, history=body.turns())
         return JSONResponse(r.to_dict(), status_code=r.http)
 
     @app.post("/ask/stream")
     async def ask_stream(body: AskIn, user: Admitted, s: Svc):
-        events = s.stream(body.question, user, body.mode)
+        events = s.stream(body.question, user, body.mode, body.turns())
 
         async def sse():
             try:

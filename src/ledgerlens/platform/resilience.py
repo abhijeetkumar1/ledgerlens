@@ -3,6 +3,7 @@
   dependency          fallback                                          what the user gets
   query embedding     BM25 only (skip the dense side)                   slightly worse retrieval, still an answer
   planner             rule_plan (aliases + the same year/vocab rules)   no out-of-scope routing, still an answer
+  follow-up rewrite   rule_rewrite (the previous question as context)   coarser follow-ups, still an answer
   generation          extractive answer: the best passage, quoted       marked as degraded, never invents a number
   moderation          fail OPEN (logged): low-harm domain; a medical or child-safety app would fail CLOSED
 
@@ -89,4 +90,4 @@ class CircuitBreaker:
 
 
 # one breaker per dependency, shared by all requests in the process
-BREAKERS = {name: CircuitBreaker(name) for name in ("embed", "plan", "generate", "moderation")}
+BREAKERS = {name: CircuitBreaker(name) for name in ("embed", "rewrite", "plan", "generate", "moderation")}

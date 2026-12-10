@@ -1,25 +1,26 @@
 """The production request path: the answer pipeline behind every guardrail and platform layer. The CLI's `ask` and
 the API's /ask and /ask/stream all go through `Service.ask`.
 
-    question ─► input checks ─► exact cache ─► pipeline (resilient: plan, access, scoped retrieval, scan, floor,
-    (per user:  length, PII     (scope +       [moderation verdict + spend check], generate, output checks)
-     rate limit redaction)      version key)        │           ▲
-     in the API)                     └──── moderation ──────────┘ (in parallel with planning and retrieval)
-                                                    ▼
+    question ─► input checks ─► follow-up rewrite ─► exact cache ─► pipeline (resilient: plan, access, scoped retrieval, scan, floor,
+    (per user:  length, PII     (+ last turns:      (scope +       [moderation verdict + spend check], generate, output checks)
+     rate limit redaction)      standalone          version key)        │           ▲
+     in the API)                question)                └──── moderation ──────────┘ (with planning, retrieval)
+                                                                        ▼
                     cache store (clean answers only) ─► online-eval sample ─► trace: JSONL + OTel + Prometheus
 
-The question is PII-redacted before it is traced, cached or (PII_TO_LLM=redact) sent to the LLM. A request ends in a
+Conversation memory: the client sends the last turns (`history`) and a follow-up ("and Microsoft's?") is rewritten into
+a standalone question (query.followup); everything after that step sees only the standalone question, as if typed.
+The question is PII-redacted before it is traced, cached or (PII_TO_LLM=redact) sent to the LLM; so is the history. A request ends in a
 Response either way: answered, refused (with a code and the HTTP status the API will use) or failed (internal_error).
 
 Streaming (`Service.stream`, the API's /ask/stream) runs `ask` in a worker thread and yields its events:
-    meta ─► route ─► step* (agent) ─► sources ─► token* ─► checks ─► done | error
+    meta ─► rewrite? ─► route ─► step* (agent) ─► sources ─► token* ─► checks ─► done | error
 GUARDRAIL_MODE=post streams tokens as they are generated and sends the checks' verdict after (the client flags a
 failed answer); buffer holds the answer until it is checked (safe, but the first token comes only at the end). A
 client that leaves mid-answer sets the cancel flag: the next token raises llm.Cancelled, which closes the OpenAI
 stream (no tokens paid for that nobody reads); the trace still ends, as outcome "cancelled".
 """
 import contextvars
-import json
 import queue
 import random
 import threading
@@ -36,12 +37,13 @@ from ledgerlens.guardrails.input import check_input
 from ledgerlens.guardrails.moderation import moderate
 from ledgerlens.guardrails.pii import redact
 from ledgerlens.llm import Cancelled
-from ledgerlens.platform import resilience, telemetry
+from ledgerlens.platform import resilience, retention, telemetry
 from ledgerlens.platform import trace as traces
 from ledgerlens.platform.access import LOCAL, User
 from ledgerlens.platform.cache import ExactCache
 from ledgerlens.platform.limits import RateLimiter, SpendLimiter
 from ledgerlens.platform.resilience import BREAKERS
+from ledgerlens.query.followup import Rewrite, Rewriter
 from ledgerlens.query.planner import PROMPT_VERSION
 
 # Answer.refused_by -> (refusal code, HTTP status). Router and generator refusals are ordinary answers (200).
@@ -49,7 +51,6 @@ REFUSAL_HTTP = {"access": ("access_denied", 403), "access_violation": ("access_v
 WITHHELD = ("This answer was withheld: it didn't pass the grounding checks (a number or citation couldn't be matched "
             "to the sources). The sources it used are listed below.")
 _pool = ThreadPoolExecutor(max_workers=8, thread_name_prefix="ledgerlens")
-_file_lock = threading.Lock()
 
 
 @dataclass
@@ -77,6 +78,7 @@ class Response:
     degraded: list[str] = field(default_factory=list)
     pii_redacted: list[str] = field(default_factory=list)
     plan: dict | None = None
+    standalone_question: str | None = None  # a follow-up, as rewritten and answered (None: answered as asked)
     route: str | None = None  # pipeline | agent: what answered
     route_reason: str = ""
     agent: dict | None = None  # agent runs: stop_reason, steps, tool calls, cost...
@@ -98,6 +100,7 @@ class Service:
     def __init__(self, pipeline: Pipeline, settings: Settings | None = None, users: dict[str, User] | None = None):
         self.pipeline, self.s, self.users = pipeline, settings or Settings(), users or {}
         self.cache = ExactCache(self.version)
+        self.rewriter = Rewriter(pipeline.planner.catalog, pipeline.planner.llm)
         self.rate, self.spend = RateLimiter(), SpendLimiter(config.DAILY_USD_TOTAL)
         self.accounts = None  # platform.accounts.Accounts when the UI signs people in (the API sets it)
         if self.s.otel:
@@ -140,10 +143,30 @@ class Service:
             from ledgerlens.llm import openai_client
             openai_client()
 
+    def rewrite(self, question: str, history: list[dict] | None, tr: traces.Trace) -> Rewrite:
+        """The follow-up as a standalone question (query.followup); behind a circuit breaker, rules as the fallback."""
+        rw = self.rewriter
+        h, skip = rw.needed(question, history)
+        with tr.span("rewrite", turns=len(h)) as sp:
+            if skip:
+                out = Rewrite(question, question, "skipped", skip)
+            elif rw.llm.stub:
+                out = rw.rules(question, h)
+            else:
+                out, fell_back = BREAKERS["rewrite"].call(rw.llm_rewrite, rw.rules, question, h)
+                sp["fallback"] = fell_back
+            u = out.usage
+            sp.update(by=out.by, changed=out.changed, reason=redact(out.reason)[0],
+                      model=u.model if u else None, cached=u.cached if u else None,
+                      input_tokens=u.input_tokens if u else 0, output_tokens=u.output_tokens if u else 0,
+                      cost_usd=(u.cost_usd or 0.0) if u else 0.0)
+        return out
+
     def ask(self, question: str, user: User = LOCAL, mode: str = "auto", emit=None,
-            cancel: threading.Event | None = None) -> Response:
+            cancel: threading.Event | None = None, history: list[dict] | None = None) -> Response:
         """mode: auto (the router decides) | pipeline | agent. emit(kind, data): streaming events (module docstring).
-        cancel: set by the caller when its client is gone; the request stops at its next event."""
+        cancel: set by the caller when its client is gone; the request stops at its next event.
+        history: the conversation so far, [{"question", "answer"}] oldest first (the client keeps it)."""
         t0 = time.perf_counter()
         resilience.start_request()
         tr = traces.Trace("ask", user=user.id, scope=",".join(user.scope()), version=self.version, mode=mode)
@@ -154,6 +177,7 @@ class Service:
         buffer = self.s.guardrail_mode == "buffer"
         held: list[str] = []
         modfut: Future | None = None
+        rewrite_cost = 0.0
 
         def out(kind: str, data: dict) -> None:
             """To the client: the first token's time is what a user feels as latency (TTFT)."""
@@ -190,15 +214,25 @@ class Service:
             with tr.span("input_checks") as sp:
                 inp = check_input(question, moderation=False)
                 sp.update(chars=len(question), pii=inp.pii)
-            tr.set(question=inp.redacted)
             resp.pii_redacted = inp.pii
+            history = [{"question": redact(str(t.get("question", "")))[0], "answer": redact(str(t.get("answer", "")))[0]}
+                       for t in history or []]
+            rw = self.rewrite(inp.for_llm(self.s.pii_to_llm), history, tr)
+            rewrite_cost = (rw.usage.cost_usd or 0.0) if rw.usage else 0.0
+            asked, key = inp.for_llm(self.s.pii_to_llm), inp.redacted  # what the pipeline answers, the cache key
+            if rw.changed:
+                asked, key = rw.question, redact(rw.question)[0]
+                resp.standalone_question = key
+                tr.set(original_question=inp.redacted)
+                send("rewrite", {"question": key, "by": rw.by})
+            tr.set(question=key)
             if self.s.cache:
                 with tr.span("cache_lookup") as sp:
-                    hit = self.cache.get(inp.redacted, cache_scope)
+                    hit = self.cache.get(key, cache_scope)
                     sp["result"] = "hit" if hit else "miss"
                 if hit:
                     resp = Response(**{**hit, "trace_id": tr.id, "cache": "hit", "cost_usd": 0.0,
-                                       "pii_redacted": inp.pii})
+                                       "pii_redacted": inp.pii, "standalone_question": resp.standalone_question})
                     tr.set(outcome="answered", cached_from=hit["trace_id"])
                     if emit:
                         out("sources", {"sources": resp.sources})
@@ -210,7 +244,7 @@ class Service:
             if self.s.moderation and not self.pipeline.llm.stub:
                 # the moderation call (~0.3-2 s) runs while the question is planned and retrieved; its verdict is
                 # awaited before any answer is generated (copy_context: its fallback notes "degraded" on THIS request)
-                modfut = _pool.submit(contextvars.copy_context().run, moderate, inp.redacted)
+                modfut = _pool.submit(contextvars.copy_context().run, moderate, key)
 
             def spend_check(est: float) -> None:
                 """Reserve an upper bound before the LLM work (one generation, or the agent's whole budget)."""
@@ -227,10 +261,10 @@ class Service:
                     reserved.append(est)
 
             listening = send if emit is not None or cancel is not None else None  # else: not streamed at all
-            a = self.pipeline.ask(inp.for_llm(self.s.pii_to_llm), tr, user, spend_check, mode, listening)
+            a = self.pipeline.ask(asked, tr, user, spend_check, mode, listening)
             moderation_verdict()  # stub, or refused before generation: still never answer a flagged question
             generation_cost = ((a.generation.cost_usd or 0.0) if a.generation else 0.0) + a.agent_cost_usd
-            resp = self._response(tr, a, resp)
+            resp = self._response(tr, a, resp)  # keeps resp.standalone_question
             withheld = self.s.on_fail == "withhold" and a.checks is not None and not a.checks["passed"]
             if withheld:
                 resp.answer, resp.code = WITHHELD, "output_check_failed"
@@ -241,8 +275,8 @@ class Service:
             if emit and resp.checks is not None:
                 out("checks", {**resp.checks, "withheld": withheld})
             if self.s.cache and self._cacheable(a):
-                self.cache.put(inp.redacted, cache_scope, {k: v for k, v in resp.to_dict().items()
-                                                            if k not in ("latency_ms", "cache", "pii_redacted")})
+                self.cache.put(key, cache_scope, {k: v for k, v in resp.to_dict().items() if k not in
+                                                  ("latency_ms", "cache", "pii_redacted", "standalone_question")})
             tr.set(outcome=f"refused:{a.refused_by}" if a.refused else "answered", answer=redact(a.text)[0],
                    refused_by=a.refused_by, checks_passed=(a.checks or {}).get("passed"),
                    guardrails={**self._guardrail_labels(a), **({"pii_input": "redacted"} if inp.pii else {}),
@@ -267,6 +301,7 @@ class Service:
                 modfut.cancel()
             if reserved:
                 self.spend.settle(user.id, reserved[0], generation_cost)
+            resp.cost_usd += rewrite_cost
             resp.degraded = resilience.current()
             resp.latency_ms = round((time.perf_counter() - t0) * 1000, 1)
             tr.set(degraded=resp.degraded, cache=resp.cache, cost_usd=round(resp.cost_usd, 6),
@@ -277,7 +312,8 @@ class Service:
             telemetry.export_trace(record)
             telemetry.record_metrics(record)
 
-    def stream(self, question: str, user: User = LOCAL, mode: str = "auto") -> Iterator[dict]:
+    def stream(self, question: str, user: User = LOCAL, mode: str = "auto",
+               history: list[dict] | None = None) -> Iterator[dict]:
         """`ask` in a worker thread, as a stream of {"event", "data"}. Closing the iterator (the client disconnected)
         cancels the request at its next event; the worker then finishes the trace on its own."""
         events: queue.Queue = queue.Queue()
@@ -286,7 +322,7 @@ class Service:
 
         def work() -> None:
             try:
-                r = self.ask(question, user, mode, lambda k, d: events.put({"event": k, "data": d}), cancel)
+                r = self.ask(question, user, mode, lambda k, d: events.put({"event": k, "data": d}), cancel, history)
                 if r.code == "cancelled":
                     return
                 if r.http >= 400 or r.code == "internal_error":
@@ -358,7 +394,4 @@ class Service:
 
 
 def _append(path, row: dict) -> None:
-    with _file_lock:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with open(path, "a") as f:
-            f.write(json.dumps(row, default=str) + "\n")
+    retention.append(path, row)  # shares retention's lock: a prune never loses a row written meanwhile

@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 import sys
+from pathlib import Path
 
 
 def cmd_ingest(args) -> None:
@@ -50,8 +51,12 @@ def cmd_ask(args) -> None:
         elif e["node"] == "finalize":
             print(f"  agent stopped: {e['stop_reason']}")
 
-    r = Service(build_pipeline(args.index, args.k)).ask(args.question, mode=args.mode, emit=lambda k, d: progress(d) if k == "step" else None)
+    history = json.loads(Path(args.history).read_text()) if args.history else None
+    r = Service(build_pipeline(args.index, args.k)).ask(
+        args.question, mode=args.mode, emit=lambda k, d: progress(d) if k == "step" else None, history=history)
     telemetry.flush()
+    if r.standalone_question:
+        print(f"\nanswering: {r.standalone_question}")
     print(f"\n{r.answer}\n")
     if r.route:
         a = r.agent
@@ -231,7 +236,6 @@ def refuse_unsafe_production(component: str) -> None:
 
 def cmd_ui(args) -> None:
     import subprocess
-    from pathlib import Path
 
     refuse_unsafe_production("ui")
     app = Path(__file__).parent / "ui" / "app.py"
@@ -279,6 +283,31 @@ def cmd_accounts(args) -> None:
     print(f"updated {args.email} (takes effect at its next request)")
 
 
+def cmd_eval_followup(args) -> None:
+    from ledgerlens import config
+    from ledgerlens.evaluation import followup as ev
+    from ledgerlens.llm import LLMCacheMiss
+
+    try:
+        out = ev.run(ev.rewriter(args.model or config.PLANNER_MODEL, args.live), ev.cases(args.split))
+    except LLMCacheMiss:
+        sys.exit("a rewrite isn't recorded in eval/followup_cache (new case, prompt or model): rerun with --live")
+    print(ev.report(out))
+    _gate(ev.baseline_path(args.split), out, lambda base: ev.compare(out, base), args.save_baseline)
+
+
+def cmd_prune(args) -> None:
+    from ledgerlens import config
+    from ledgerlens.platform.retention import prune
+
+    days = config.TRACE_RETENTION_DAYS if args.days is None else args.days
+    if days <= 0:
+        sys.exit("retention is off (TRACE_RETENTION_DAYS=0): give --days N")
+    removed = prune(days, dry_run=args.dry_run)
+    verb = "would remove" if args.dry_run else "removed"
+    print(f"older than {days} days, {verb}: " + ", ".join(f"{v} {k.replace('_', ' ')}" for k, v in removed.items()))
+
+
 def cmd_eval_probes(args) -> None:
     from ledgerlens.evaluation import probes
     from ledgerlens.retrieval.retriever import Retriever
@@ -312,6 +341,8 @@ def main() -> None:
     p.add_argument("--mode", choices=["auto", "pipeline", "agent"], default="auto",
                    help="auto: the router picks pipeline or agent")
     p.add_argument("--show-context", action="store_true", help="print the sources as JSON")
+    p.add_argument("--history", metavar="FILE", help='the conversation so far, JSON [{"question", "answer"}]: the '
+                   "question is a follow-up (rewritten into a standalone question first)")
     p.set_defaults(fn=cmd_ask)
 
     ev = sub.add_parser("eval", help="regression gates over the pinned eval corpus").add_subparsers(dest="what", required=True)
@@ -356,6 +387,14 @@ def main() -> None:
     e.add_argument("--save-baseline", action="store_true", help="regrade only: record the judge's baseline")
     e.set_defaults(fn=cmd_eval_answers)
 
+    e = ev.add_parser("followup", help="follow-up -> standalone question rewrites, checked in code, vs the baseline "
+                                       "(replays the recorded rewrites: offline, exact)")
+    e.add_argument("--live", action="store_true", help="call the API for rewrites not recorded yet (and record them)")
+    e.add_argument("--model", help="default: PLANNER_MODEL (the service rewrites with the planner's model)")
+    e.add_argument("--split", default="dev", choices=["dev", "test"], help="test: held out, see evaluation.followup")
+    e.add_argument("--save-baseline", action="store_true")
+    e.set_defaults(fn=cmd_eval_followup)
+
     e = ev.add_parser("online", help="judge the sampled production answers' faithfulness (reference-free, batch)")
     e.add_argument("--dry-run", action="store_true", help="show the queue and the estimated cost, call nothing")
     e.add_argument("--max", type=int, default=100)
@@ -372,6 +411,11 @@ def main() -> None:
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8501)
     p.set_defaults(fn=cmd_ui)
+
+    p = sub.add_parser("prune", help="delete request logs older than TRACE_RETENTION_DAYS (the API also does it daily)")
+    p.add_argument("--days", type=int, help="default: TRACE_RETENTION_DAYS")
+    p.add_argument("--dry-run", action="store_true", help="count, delete nothing")
+    p.set_defaults(fn=cmd_prune)
 
     p = sub.add_parser("accounts", help="the accounts of people who sign in to the UI (UI_AUTH=google)")
     p.add_argument("action", choices=["list", "set"])

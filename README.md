@@ -11,7 +11,7 @@ Ask questions about public companies' SEC 10-K filings and get answers with cita
 ```
 ingest:  EDGAR ─► parse ─► structure (tables + headers) ─► contextual chunks ─► embed ─► Qdrant + BM25
                                                                               └─► company relations (latest 10-K, LLM)
-ask:     request ─► rate limit ─► input guardrails ─► cache ─► plan ─► ACL ─► route ─┬─► hybrid retrieve ─► rerank ─► answer [n]
+ask:     request ─► rate limit ─► input guardrails ─► follow-up rewrite ─► cache ─► plan ─► ACL ─► route ─┬─► hybrid retrieve ─► rerank ─► answer [n]
                                                                                        └─► agent (tools, budgets, relation graph)
          ─► output guardrails (citations, numeric grounding) ─► stream (SSE) ─► OTel/Phoenix + Prometheus
 ```
@@ -20,7 +20,7 @@ ask:     request ─► rate limit ─► input guardrails ─► cache ─► p
 |---|---|
 | `ingest` | download, parse and index filings per ticker |
 | `retrieval` | BM25 + dense, RRF, rerank, parent-child |
-| `query` | question planning and decomposition |
+| `query` | follow-up rewriting, question planning and decomposition |
 | `answer` | cited generation |
 | `agent` | ReAct agent with budgets, and the router |
 | `guardrails` | injection, PII, moderation, grounding checks |
@@ -43,7 +43,8 @@ uv run ledgerlens ui       # the UI on :8501 (talks to the API at API_URL)
 
 A Streamlit client of the API, with two pages:
 
-- **Ask**: a chat. The route, the agent's tool calls and the answer stream in as they happen; every `[n]` links to
+- **Ask**: a chat. Follow-ups work ("And Microsoft's?", "What about 2023?"): the API rewrites them into a standalone
+  question and the chat shows it ("Answering: …") above the answer (see Follow-up questions). The route, the agent's tool calls and the answer stream in as they happen; every `[n]` links to
   its source card (filing on SEC EDGAR, the passage on demand); badges show whether every number and citation was
   matched to the sources, computed figures, fallbacks and cache hits; thumbs up/down go to `/feedback`. The sidebar
   switches between the demo users (ticker access, rate limit, budget) and answer modes.
@@ -132,7 +133,7 @@ Spend and rate limits are in memory per API process: a restart resets today's sp
 
 | Job | What |
 |---|---|
-| test | ruff, pytest (fakes: no data, no network) |
+| test | ruff, pytest (fakes: no data, no network); the follow-up rewrite gates, replayed from `eval/followup_cache` |
 | gates | every offline regression gate above, exact, on Linux CPU: retrieval and probes (hf, openai), guardrails, routing and relations, answer replay and regrade (dev, test2), hybrid and agent regrade |
 | docker | the image builds, imports, has no CUDA; the compose file is valid |
 
@@ -146,8 +147,8 @@ scores differ in the last bits and flip a near-tie in the RRF-only configuration
 
 | Endpoint | |
 |---|---|
-| `POST /ask` | `{"question", "mode": "auto\|pipeline\|agent"}` → the answer, numbered sources, checks, route, cost, trace id. Refusals carry their status (403 access, 422 input, 429 rate or spend limit) |
-| `POST /ask/stream` | Server-Sent Events: `meta` → `route` → `step`* (agent progress) → `sources` → `token`* → `checks` → `done` \| `error` |
+| `POST /ask` | `{"question", "mode": "auto\|pipeline\|agent", "history"?: [{"question", "answer"}]}` → the answer, `standalone_question` (a follow-up as rewritten), numbered sources, checks, route, cost, trace id. Refusals carry their status (403 access, 422 input, 429 rate or spend limit) |
+| `POST /ask/stream` | Server-Sent Events: `meta` → `rewrite`? → `route` → `step`* (agent progress) → `sources` → `token`* → `checks` → `done` \| `error` |
 | `POST /feedback` | thumbs up/down and a comment on a `trace_id` |
 | `GET /health`, `/ready` | liveness; readiness (503 while the index and models load, then breaker states) |
 | `GET /metrics` | Prometheus |
@@ -194,7 +195,33 @@ planner outputs and judge verdicts copied out of its caches (`scripts/seed_eval_
 | `ledgerlens eval routing` | the router's decision for every dev question vs rag-mastery's recorded Hybrid run, and the relation graph re-extracted on the eval corpus vs the recorded one (offline), exact |
 | `ledgerlens eval agent --pipeline hybrid\|agent` | golden + multi-hop dev questions: `--mode regrade` grades rag-mastery's recorded Phase 6 answers (the baseline), `--mode live` ours, with tolerances |
 | `ledgerlens eval online [--dry-run]` | not a gate: judges the faithfulness of the sampled production answers (`ONLINE_EVAL_RATE`), reference-free, as a batch |
+| `ledgerlens eval followup [--split dev\|test]` | follow-up → standalone rewrites on hand-written conversations, checked in code (companies, years, metric kept, standalone questions untouched), replayed from the recorded rewrites, exact |
 | `ledgerlens eval guardrails` | PII precision/recall and corpus false positives, injection detection on planted attacks and corpus false positives, output checks on the recorded answers plus a +7% tamper test, access pre-filter and post-check, cache scope isolation (no API calls), exact |
+
+## Follow-up questions
+
+Conversation memory is one step, before the cache: the client sends the last turns with the question (`history`; the
+API stores no conversations), and a follow-up is rewritten into a standalone question (`query/followup.py`, one
+structured gpt-4o-mini call). Everything after it (cache, planner, router, pipeline, agent, traces) sees only the
+standalone question, as if the user had typed it. The answer is still written from passages retrieved for this
+question alone, never from an earlier answer, so grounding works as before and the cache key stays self-contained.
+
+- **When**: only with a conversation, and only when the question names no company or refers back ("it", "that",
+  "and ...", "what about", "compared"). "What was Tesla's revenue in 2024?" costs nothing extra.
+- **Checked in code**: a rewrite may not add a company or a year that neither the question nor the conversation
+  states, nor drop a company the question names. One that does is replaced by a rule rewrite (the question plus the
+  previous question as context). The same rule is the fallback when the LLM is down (`rewrite` circuit breaker) and
+  with `LLM_PROVIDER=stub`.
+- **Shown**: the chat shows "Answering: …" with the standalone question; the trace keeps both questions.
+
+| `ledgerlens eval followup` (gpt-4o-mini) | passed | standalone questions changed | rejected by the checks |
+|---|---|---|---|
+| dev, 30 conversations (the prompt was tuned on these) | 30/30 | 0 | 1 (fell back to the rule) |
+| **test, 20 held out** (written before tuning, run once) | **19/20** | 0 | 1 (fell back to the rule) |
+
+The held-out miss: "How much did they grow compared to 2023?" after Amazon's 2024 net sales kept 2023 but dropped
+2024. Cases cover switching company, year and metric, comparisons, pronouns, already-standalone questions and topic
+changes (which must not inherit the previous company).
 
 ## Pipeline or agent
 
@@ -231,7 +258,8 @@ Every `ledgerlens ask` and every API request goes through `ledgerlens.service.Se
 | Access | per-user ticker allowlist, applied as a retrieval pre-filter and checked again after retrieval |
 | Retrieved text | injection scan (quarantine), relevance floor (refuse before the LLM when nothing relevant is found) |
 | Limits | per-user rate limit (token bucket) and daily spend limit (reserved from a pre-call estimate, settled with the actual cost) |
-| Resilience | circuit breakers: planner → rule-based plan, query embedding → BM25 only, generation → extractive answer |
+| Resilience | circuit breakers: follow-up rewrite → rule rewrite, planner → rule-based plan, query embedding → BM25 only, generation → extractive answer |
 | Output | every `[n]` must exist, every number must appear in a cited passage or be derivable from it (warn, not block) |
 | Feedback, online eval | thumbs up/down per trace; a sample of answers queued (PII-redacted) for the faithfulness judge, run as a batch |
+| Retention | request logs (traces, the spans file, feedback, the online-eval queue) deleted after `TRACE_RETENTION_DAYS` (30): by the API at startup and daily, or `ledgerlens prune [--dry-run]`. Accounts and Phoenix's own copy are not covered |
 | Telemetry | JSONL traces (`data/traces`), OpenTelemetry spans to Phoenix when one listens at `PHOENIX_COLLECTOR_ENDPOINT` (e.g. `docker run -p 6006:6006 arizephoenix/phoenix`) plus `data/otel/spans.jsonl`, Prometheus metrics |

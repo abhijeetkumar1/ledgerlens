@@ -89,7 +89,7 @@ def test_dashboard_numbers():
 @pytest.fixture
 def fake_api(monkeypatch):
     sent = []
-    monkeypatch.setattr(Client, "stream", lambda self, q, mode="auto": iter(
+    monkeypatch.setattr(Client, "stream", lambda self, q, mode="auto", history=None: iter(
         [{"event": k, "data": d} for k, d in EVENTS]))
     monkeypatch.setattr(Client, "ready", lambda self: {"tickers": ["MSFT"], "chunks": 1234})
     monkeypatch.setattr(Client, "feedback", lambda self, tid, rating, comment="": sent.append((tid, rating)))
@@ -107,8 +107,34 @@ def test_ask_page_streams_and_renders_an_answer(fake_api):
     assert any("trace 0123456789abcdef" in c.value for c in at.caption)
 
 
+def test_ask_page_sends_answered_turns_and_shows_the_rewrite(monkeypatch):
+    calls = []
+
+    def stream(self, q, mode="auto", history=None):
+        calls.append((q, history))
+        if q.startswith("And"):
+            standalone = "What was Apple's revenue?"
+            return iter([{"event": "rewrite", "data": {"question": standalone, "by": "llm"}},
+                         {"event": "done", "data": {**DONE, "standalone_question": standalone}}])
+        if q == "broken":
+            return iter([{"event": "error", "data": {"message": "Internal error", "code": "internal_error"}}])
+        return iter([{"event": k, "data": d} for k, d in EVENTS])
+
+    monkeypatch.setattr(Client, "stream", stream)
+    monkeypatch.setattr(Client, "ready", lambda self: None)
+    at = AppTest.from_file(str(UI / "ask_page.py"), default_timeout=30).run()
+    for q in ("What was Microsoft's revenue?", "broken", "And Apple's?", "And in 2023?"):
+        at.chat_input[0].set_value(q).run()
+    assert not at.exception
+    first = {"question": "What was Microsoft's revenue?", "answer": DONE["answer"]}
+    assert calls[0][1] == [] and calls[1][1] == [first] and calls[2][1] == [first]  # the failed turn isn't sent
+    # a follow-up goes into the history as it was answered: its standalone question
+    assert calls[3][1][-1] == {"question": "What was Apple's revenue?", "answer": DONE["answer"]}
+    assert any("Answering: *What was Apple's revenue?*" in c.value for c in at.caption)
+
+
 def test_ask_page_shows_api_errors(monkeypatch):
-    def refuse(self, q, mode="auto"):
+    def refuse(self, q, mode="auto", history=None):
         raise APIError(429, "rate limit: 3 requests/minute", "17")
         yield
 

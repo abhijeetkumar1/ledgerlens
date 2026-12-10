@@ -1,0 +1,173 @@
+{
+ "model": "gpt-4o-mini",
+ "n": 20,
+ "passed": 19,
+ "llm_calls": 19,
+ "rejected": 1,
+ "standalone_changed": 0,
+ "cases": [
+  {
+   "id": "t-company-1",
+   "question": "And Tesla's?",
+   "rewrite": "What was Tesla's operating income in 2024?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "t-company-2",
+   "question": "What about NVIDIA?",
+   "rewrite": "How does NVIDIA describe its dependence on outsourcing partners?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "t-company-3",
+   "question": "Did Apple pay one too?",
+   "rewrite": "Did Apple pay cash dividends declared in fiscal 2025?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "t-company-4",
+   "question": "and Tesla",
+   "rewrite": "Where is Tesla headquartered?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "t-year-1",
+   "question": "And in fiscal 2024?",
+   "rewrite": "What was Microsoft's net income in fiscal 2024?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "t-year-2",
+   "question": "How much did they grow compared to 2023?",
+   "rewrite": "How much did Amazon's total net sales grow compared to 2023?",
+   "by": "llm",
+   "passed": false,
+   "fails": [
+    "years [2023], want [2023, 2024]"
+   ]
+  },
+  {
+   "id": "t-year-3",
+   "question": "What about the prior year?",
+   "rewrite": "What about the prior year? (follow-up to: How many employees did Apple have in fiscal 2024?)",
+   "by": "rejected",
+   "passed": true,
+   "fails": [],
+   "rejected": "added years ['2023']: 'How many employees did Apple have in fiscal 2023?'"
+  },
+  {
+   "id": "t-metric-1",
+   "question": "And its operating expenses?",
+   "rewrite": "What were NVIDIA's operating expenses in fiscal 2025?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "t-metric-2",
+   "question": "What about capital expenditures that year?",
+   "rewrite": "What were Tesla's capital expenditures in 2024?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "t-metric-3",
+   "question": "How much debt does it have?",
+   "rewrite": "How much debt does Apple have in fiscal 2024?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "t-compare-1",
+   "question": "Is it higher than NVIDIA's?",
+   "rewrite": "How does Microsoft's gross margin percentage in fiscal 2025 compare to NVIDIA's?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "t-compare-2",
+   "question": "How does Tesla compare?",
+   "rewrite": "How does Amazon's net income in 2024 compare to Tesla's?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "t-compare-3",
+   "question": "Which spent more?",
+   "rewrite": "Which company spent more on R&D in fiscal 2025, NVIDIA or Apple?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "t-pronoun-1",
+   "question": "Has it settled any of them?",
+   "rewrite": "Has Tesla settled any of its legal proceedings?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "t-pronoun-2",
+   "question": "Who are they?",
+   "rewrite": "Who are the customers that account for a large share of NVIDIA's revenue?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "t-pronoun-3",
+   "question": "How might that affect its cloud business?",
+   "rewrite": "How might AI regulation affect Microsoft's cloud business?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "t-standalone-1",
+   "question": "What were NVIDIA's main risk factors in fiscal 2025?",
+   "rewrite": "What were NVIDIA's main risk factors in fiscal 2025?",
+   "by": "skipped",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "t-standalone-2",
+   "question": "How does Amazon describe its own competition?",
+   "rewrite": "How does Amazon describe its own competition?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "t-topic-1",
+   "question": "What is free cash flow?",
+   "rewrite": "What is free cash flow?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "t-topic-2",
+   "question": "How are 10-K filings audited?",
+   "rewrite": "How are 10-K filings audited?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  }
+ ]
+}

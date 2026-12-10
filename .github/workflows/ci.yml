@@ -24,6 +24,11 @@ jobs:
       - run: uv sync --frozen
       - run: uv run ruff check src tests scripts
       - run: uv run pytest -q
+      # the recorded rewrites ship in eval/followup_cache: no API key, no eval data bundle
+      - name: Follow-up rewrites (dev and the held-out test, replayed)
+        run: |
+          uv run ledgerlens eval followup
+          uv run ledgerlens eval followup --split test
 
   gates:
     needs: test

@@ -50,9 +50,11 @@ class Client:
                 msg = r.text
             raise APIError(r.status_code, str(msg), r.headers.get("Retry-After"))
 
-    def stream(self, question: str, mode: str = "auto") -> Iterator[dict]:
-        """The answer's events as they arrive. Raises APIError before the stream (401, 422, 429, 503)."""
-        with self.http.stream("POST", "/ask/stream", json={"question": question, "mode": mode}) as r:
+    def stream(self, question: str, mode: str = "auto", history: list[dict] | None = None) -> Iterator[dict]:
+        """The answer's events as they arrive. Raises APIError before the stream (401, 422, 429, 503).
+        history: the earlier turns, [{"question", "answer"}] oldest first (follow-ups are rewritten by the API)."""
+        body = {"question": question, "mode": mode} | ({"history": history} if history else {})
+        with self.http.stream("POST", "/ask/stream", json=body) as r:
             self._raise(r)
             yield from parse_sse(r.iter_lines())
 

@@ -16,6 +16,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from ledgerlens import config
+from ledgerlens.platform.retention import append
 
 
 class Trace:
@@ -62,10 +63,8 @@ def trace_dir() -> Path:
 
 
 def write(record: dict) -> None:
-    d = trace_dir()
-    d.mkdir(parents=True, exist_ok=True)
-    with open(d / f"{record['started_at'][:10]}.jsonl", "a") as f:
-        f.write(json.dumps(record, default=str) + "\n")
+    """One file per UTC day: retention deletes whole days (platform.retention)."""
+    append(trace_dir() / f"{record['started_at'][:10]}.jsonl", record)
 
 
 def load_traces(name: str | None = None) -> list[dict]:

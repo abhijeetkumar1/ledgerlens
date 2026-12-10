@@ -1,0 +1,251 @@
+{
+ "model": "gpt-4o-mini",
+ "n": 30,
+ "passed": 30,
+ "llm_calls": 29,
+ "rejected": 1,
+ "standalone_changed": 0,
+ "cases": [
+  {
+   "id": "company-msft",
+   "question": "And Microsoft's?",
+   "rewrite": "What were Microsoft's total net sales in fiscal 2024?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "company-tsla",
+   "question": "What about Tesla?",
+   "rewrite": "How many employees did Tesla have at the end of fiscal 2025?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "company-same-for",
+   "question": "Same for Microsoft",
+   "rewrite": "What are Microsoft's main risk factors?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "company-how-about",
+   "question": "How about NVIDIA?",
+   "rewrite": "What was NVIDIA's gross margin in 2024?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "company-answer-mentions-other",
+   "question": "And Apple's competitors?",
+   "rewrite": "Who are Apple's main competitors in cloud services?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "company-lowercase",
+   "question": "and amazon",
+   "rewrite": "What did Amazon spend on research and development in fiscal 2024?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "year-earlier",
+   "question": "What about 2023?",
+   "rewrite": "What were Apple's total net sales in fiscal 2023?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "year-relative",
+   "question": "And the year before?",
+   "rewrite": "And the year before? (follow-up to: What was Microsoft's operating income in fiscal 2025?)",
+   "by": "rejected",
+   "passed": true,
+   "fails": [],
+   "rejected": "added years ['2024']: \"What was Microsoft's operating income in fiscal 2024?\""
+  },
+  {
+   "id": "year-change-from",
+   "question": "How did that change from 2023?",
+   "rewrite": "How did Tesla's total revenues change from 2023 to 2024?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "year-fiscal",
+   "question": "what about fiscal 2024",
+   "rewrite": "What was NVIDIA's Data Center revenue in fiscal 2024?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "metric-net-income",
+   "question": "What about its net income?",
+   "rewrite": "What was Apple's net income in fiscal 2024?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "metric-employees",
+   "question": "How many employees does it have?",
+   "rewrite": "How many employees does AWS have?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "metric-capex",
+   "question": "And their capex?",
+   "rewrite": "What was Microsoft's capex in fiscal 2025?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "metric-risks",
+   "question": "What were its main risks?",
+   "rewrite": "What were Tesla's main risks?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "compare-to",
+   "question": "How does that compare to Microsoft?",
+   "rewrite": "How does Apple's total net sales in fiscal 2024 compare to Microsoft's?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "compare-with",
+   "question": "Compare it with Tesla's",
+   "rewrite": "How does NVIDIA's gross margin in fiscal 2025 compare to Tesla's?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "compare-two-turns",
+   "question": "Which of the two was higher?",
+   "rewrite": "Which of the two, Amazon or Microsoft, had higher net income in fiscal 2024?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "compare-both",
+   "question": "Is that more than both Apple and NVIDIA spent?",
+   "rewrite": "How does Tesla's research and development expense in 2024 compare to Apple and NVIDIA's?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "pronoun-they",
+   "question": "How could they affect its revenue?",
+   "rewrite": "How could export controls affect NVIDIA's revenue?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "pronoun-company",
+   "question": "What risks does the company see in depending on him?",
+   "rewrite": "What risks does Tesla see in depending on Elon Musk?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "pronoun-acquisition",
+   "question": "How much did it pay?",
+   "rewrite": "How much did Microsoft pay for Activision Blizzard?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "pronoun-those",
+   "question": "Which of those grew fastest in 2024?",
+   "rewrite": "Which of Amazon's segments grew fastest in 2024?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "pronoun-chain",
+   "question": "What about its operating income?",
+   "rewrite": "What was Microsoft's operating income in fiscal 2024?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "standalone-skipped",
+   "question": "What were Tesla's total revenues in 2024?",
+   "rewrite": "What were Tesla's total revenues in 2024?",
+   "by": "skipped",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "standalone-its",
+   "question": "How does NVIDIA describe its competition?",
+   "rewrite": "How does NVIDIA describe its competition?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "standalone-both",
+   "question": "Did Tesla and Apple both mention supply chain risks?",
+   "rewrite": "Did Tesla and Apple both mention supply chain risks?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "standalone-compared",
+   "question": "What was Microsoft's revenue in fiscal 2025 compared to fiscal 2024?",
+   "rewrite": "What was Microsoft's revenue in fiscal 2025 compared to fiscal 2024?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "topic-10k",
+   "question": "What is a 10-K filing?",
+   "rewrite": "What is a 10-K filing?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "topic-coverage",
+   "question": "Which companies can I ask about?",
+   "rewrite": "Which companies can I ask about?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  },
+  {
+   "id": "topic-definition",
+   "question": "What does EBITDA mean?",
+   "rewrite": "What does EBITDA mean?",
+   "by": "llm",
+   "passed": true,
+   "fails": []
+  }
+ ]
+}

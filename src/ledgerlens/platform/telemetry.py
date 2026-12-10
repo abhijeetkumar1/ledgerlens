@@ -62,9 +62,12 @@ class _FileExporter:
 
     def export(self, spans):
         from opentelemetry.sdk.trace.export import SpanExportResult
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        with open(self.path, "a") as f:
-            f.writelines(json.dumps(json.loads(s.to_json())) + "\n" for s in spans)
+
+        from ledgerlens.platform.retention import LOCK
+        with LOCK:  # retention rewrites this file
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            with open(self.path, "a") as f:
+                f.writelines(json.dumps(json.loads(s.to_json())) + "\n" for s in spans)
         return SpanExportResult.SUCCESS
 
     def shutdown(self):

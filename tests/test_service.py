@@ -130,3 +130,64 @@ def test_total_daily_cap_refuses_everyone_once_reached(ws, tmp_path, monkeypatch
     r = svc.ask("What was WIDG total revenue?", User("a", daily_usd=1.0))
     assert (r.code, r.http) == ("spend_limit_total", 429) and "service" in r.answer
     assert svc.spend.today("a") == 0.0
+
+
+WIDG_TURN = [{"question": "What was WIDG total revenue?", "answer": "Total revenue was 9,876 [1]."}]
+
+
+class RewritingOpenAI(FakeOpenAI):
+    """The follow-up rewrite returns `standalone`; the planner's structured call fails (-> rules); chat answers."""
+    def __init__(self, standalone: str):
+        super().__init__()
+        self.standalone = standalone
+
+    def _create(self, **kw):
+        if kw.get("response_format", {}).get("json_schema", {}).get("name") == "standalone_question":
+            self.calls.append(kw)
+            content = json.dumps({"reason": "follow-up", "standalone": self.standalone})
+            return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=content))],
+                                   usage=SimpleNamespace(prompt_tokens=300, completion_tokens=20))
+        return super()._create(**kw)
+
+
+def test_follow_up_is_answered_as_its_standalone_question(ws, tmp_path, monkeypatch):
+    monkeypatch.setitem(llm_mod._clients, "openai", RewritingOpenAI("What was ACME total revenue?"))
+    svc, events = service(ws, tmp_path, provider="openai"), []
+    r = svc.ask("And ACME's?", history=WIDG_TURN, emit=lambda k, d: events.append((k, d)))
+    assert r.standalone_question == "What was ACME total revenue?" and r.sources[0]["ticker"] == "ACME"
+    assert events[1] == ("rewrite", {"question": "What was ACME total revenue?", "by": "llm"})
+    t = load_traces("ask")[-1]
+    assert t["attrs"]["question"] == r.standalone_question and t["attrs"]["original_question"] == "And ACME's?"
+    span = next(s for s in t["spans"] if s["name"] == "rewrite")
+    assert span["attrs"]["by"] == "llm" and r.cost_usd >= span["attrs"]["cost_usd"] > 0  # its cost is counted
+
+
+def test_follow_up_without_history_or_need_is_not_rewritten(ws, tmp_path):
+    svc = service(ws, tmp_path)
+    assert svc.ask("And ACME's?").standalone_question is None  # no conversation: answered as asked
+    r = svc.ask("What was ACME total revenue?", history=WIDG_TURN)  # names a company, refers to nothing
+    assert r.standalone_question is None
+    assert next(s for s in load_traces("ask")[-1]["spans"] if s["name"] == "rewrite")["attrs"]["by"] == "skipped"
+
+
+def test_follow_up_cache_key_is_the_standalone_question(ws, tmp_path):
+    svc = service(ws, tmp_path)  # stub: the rule rewrite
+    r1 = svc.ask("And what about ACME?", history=WIDG_TURN)
+    assert r1.standalone_question == "And what about ACME? (follow-up to: What was WIDG total revenue?)"
+    r2 = svc.ask("And what about ACME?", history=WIDG_TURN)
+    assert r2.cache == "hit" and r2.standalone_question == r1.standalone_question
+    assert svc.ask("And what about ACME?").cache == "miss"  # without the conversation it is another question
+
+
+def test_rewrite_outage_falls_back_to_rules(ws, tmp_path, monkeypatch):
+    monkeypatch.setitem(llm_mod._clients, "openai", FakeOpenAI())  # every structured call fails
+    r = service(ws, tmp_path, provider="openai").ask("What about ACME?", history=WIDG_TURN)
+    assert r.http == 200 and "rewrite" in r.degraded and "(follow-up to:" in r.standalone_question
+
+
+def test_history_is_pii_redacted_before_the_rewriter(ws, tmp_path, monkeypatch):
+    client = RewritingOpenAI("What was ACME total revenue?")
+    monkeypatch.setitem(llm_mod._clients, "openai", client)
+    service(ws, tmp_path, provider="openai").ask(
+        "And ACME's?", history=[{"question": "WIDG revenue? mail me at jane@example.com", "answer": "9,876 [1]"}])
+    assert "jane@example.com" not in json.dumps(client.calls[0]["messages"])

@@ -1,5 +1,8 @@
 """Ask: a chat over the indexed 10-Ks. Streams the route, agent steps and answer from the API; every [n] links to its
-source card (filing on SEC EDGAR + the passage); badges show the grounding checks, fallbacks and cache."""
+source card (filing on SEC EDGAR + the passage); badges show the grounding checks, fallbacks and cache.
+
+The conversation lives here (session state); each question goes with the last answered turns, and a follow-up the API
+rewrote shows the question it actually answered."""
 import json
 import re
 
@@ -7,6 +10,7 @@ import httpx
 import streamlit as st
 
 from ledgerlens import config
+from ledgerlens.query.followup import MAX_TURNS
 from ledgerlens.ui import session
 from ledgerlens.ui.client import APIError, Client
 
@@ -120,8 +124,25 @@ def footer(r: dict, key: str, client: Client | None) -> None:
                     st.toast(f"Feedback not sent: {e}")
 
 
+def history(msgs: list[dict]) -> list[dict]:
+    """The turns sent with the next question: answered ones only (no errors or refusals), each as it was answered
+    (the standalone question of a follow-up), so a chain of follow-ups keeps resolving."""
+    out = []
+    for m in msgs:
+        d = m["result"].get("done") or {}
+        if d.get("answer") and not d.get("refused_by") and not m["result"].get("error"):
+            out.append({"question": d.get("standalone_question") or m["question"], "answer": d["answer"]})
+    return out[-MAX_TURNS:]
+
+
+def answering(question: str) -> None:
+    st.caption(f":material/edit: Answering: *{question.replace('$', r'\$').replace('*', r'\*')}*")
+
+
 def render(r: dict, key: str, client: Client | None, live: bool = False) -> None:
     """live: just streamed, its status box (with the agent's steps) is still on the page."""
+    if (q := (r.get("done") or {}).get("standalone_question") or r.get("standalone")) and not live:
+        answering(q)
     if r.get("steps") and not live:
         with st.expander(f"Agent: {len(r['steps'])} steps", icon=":material/account_tree:"):
             st.markdown("\n".join(f"- {s}" for s in r["steps"]))
@@ -134,15 +155,20 @@ def render(r: dict, key: str, client: Client | None, live: bool = False) -> None
     footer(r, key, client)
 
 
-def ask(client: Client, question: str, mode: str, key: str) -> dict:
+def ask(client: Client, question: str, mode: str, key: str, turns: list[dict] | None = None) -> dict:
     """Stream one answer into the page; returns what `render` needs to redraw it."""
     r: dict = {"steps": [], "answer": ""}
+    rewritten = st.empty()
     status = st.status("Planning…", expanded=False)
     answer = st.empty()
     try:
-        for ev in client.stream(question, mode):
+        for ev in client.stream(question, mode, turns):
             k, d = ev["event"], ev["data"]
-            if k == "route":
+            if k == "rewrite":
+                r["standalone"] = d["question"]
+                with rewritten.container():
+                    answering(d["question"])
+            elif k == "route":
                 status.update(label="Agent working…" if d["target"] == "agent" else "Retrieving passages…")
                 status.write(f"Route: **{d['target']}** ({d['reason']})")
             elif k == "step" and (line := tool_line(d)):
@@ -212,7 +238,7 @@ def page() -> None:
         st.chat_message("user").markdown(q.replace("$", r"\$"))
         with st.chat_message("assistant"):
             key = str(len(msgs))
-            r = ask(client, q, mode, key)
+            r = ask(client, q, mode, key, history(msgs))
             render(r, key, client, live=True)
         msgs.append({"question": q, "result": r})
 
