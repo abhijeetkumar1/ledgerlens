@@ -6,12 +6,11 @@ Ask questions about public companies' SEC 10-K filings and get answers with cita
 > choice was measured on held-out golden sets; every component here is held to those measurements by regression
 > gates in CI. Validated end to end with gpt-4o-mini on a pre-registered held-out set (see Pipeline or agent).
 
-<!-- Screenshots: add docs/ask.png (a chat answer with its source cards and check badges) and
-     docs/operations.png (the Operations dashboard), then uncomment:
-| Ask | Operations |
+![Ask: a multi-company question routed to the agent, answered with citations, grounding check and source cards linking to SEC EDGAR](docs/ask.png)
+
+| Follow-up rewritten into a standalone question | Operations dashboard |
 |---|---|
-| ![Ask: a cited answer with source cards and grounding badges](docs/ask.png) | ![Operations: latency, cost, route mix and grounding pass rate](docs/operations.png) |
--->
+| ![A follow-up ("And Tesla's?") rewritten and answered by the pipeline](docs/followup.png) | ![Operations: latency p50/p95, cost per request, cache hits, grounding pass rate, refusals, route mix, latency per stage](docs/operations.png) |
 
 ## Results
 
