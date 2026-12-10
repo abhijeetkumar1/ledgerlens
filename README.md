@@ -6,6 +6,39 @@ Ask questions about public companies' SEC 10-K filings and get answers with cita
 > choice was measured on held-out golden sets; every component here is held to those measurements by regression
 > gates in CI. Validated end to end with gpt-4o-mini on a pre-registered held-out set (see Pipeline or agent).
 
+<!-- Screenshots: add docs/ask.png (a chat answer with its source cards and check badges) and
+     docs/operations.png (the Operations dashboard), then uncomment:
+| Ask | Operations |
+|---|---|
+| ![Ask: a cited answer with source cards and grounding badges](docs/ask.png) | ![Operations: latency, cost, route mix and grounding pass rate](docs/operations.png) |
+-->
+
+## Results
+
+| What | Result |
+|---|---|
+| Held-out answer correctness (test3, pre-registered, run once) | **0.870** with the router vs 0.804 for the fixed pipeline; multi-hop 5/6 vs 2/6 |
+| Router vs agent on every question (dev) | 0.90 vs 0.88 correct, faithfulness 0.96 vs 0.85, at **$0.0006** vs $0.0013 per question |
+| Follow-up rewriting (held-out conversations) | **19/20** passed, 0 standalone questions changed |
+| Grounding | every `[n]` and every number in an answer checked against the cited passages; a +7% tampered figure is caught in 51/51 recorded answers (dev + test2) |
+| Regression | retrieval, routing, guardrail and answer-grading gates replayed exactly in CI, offline, on every push |
+
+Answers are written by gpt-4o-mini and graded by gpt-5.4-mini; details and confidence intervals under
+[Pipeline or agent](#pipeline-or-agent) and [Follow-up questions](#follow-up-questions).
+
+## Design decisions
+
+Each choice was measured in [rag-mastery](https://github.com/abhijeetkumar1/rag-mastery) before it was kept or dropped.
+
+| Decision | Why |
+|---|---|
+| Contextual chunk headers on structure-aware chunks | Chunks that don't say whose filing or which year get lost: end-to-end correctness 0.76 → 0.90 on test2. Table-aware chunking *without* headers made retrieval worse (−0.08 nDCG@6) |
+| Exact cache only, no semantic cache | Paraphrases (median cosine 0.968) and questions with different answers (0.950) overlap: at a 0.95 threshold, a third of the hits were wrong answers, even with an entity guard ("total" vs "automotive" gross margin scored 0.975) |
+| Router instead of an agent everywhere | The agent only helps on multi-company and arithmetic questions; routing from the plan already made costs no LLM call and halves the cost per question |
+| No CRAG | It only worked with a strong grader: gpt-4o-mini approved the same wrong line items it would have written; gpt-4.1 caught them at 36× the cost |
+| No HyDE or multi-query | Multi-query only raised deep recall (hit@50 11 → 12/12; hit@5 unchanged); HyDE helped dense-only search (8 → 9/12) but not after reranking |
+| Qdrant instead of Chroma | Payload-indexed filters for per-user ticker access and a real server; swapping it in through an adapter gave the same top-6 on 40/40 questions |
+
 ## Architecture
 
 ```
