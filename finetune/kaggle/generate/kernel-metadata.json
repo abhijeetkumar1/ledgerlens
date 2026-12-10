@@ -1,0 +1,14 @@
+{
+  "id": "abhizeet/ledgerlens-qwen-generate",
+  "title": "ledgerlens-qwen-generate",
+  "code_file": "generate.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": ["abhizeet/ledgerlens-prompts-dev"],
+  "competition_sources": [],
+  "kernel_sources": []
+}
