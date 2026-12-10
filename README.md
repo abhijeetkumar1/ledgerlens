@@ -93,6 +93,39 @@ example `USERS_FILE`, `demo-key-*` or short keys, a Qdrant server without a key,
 of generation. Still single-host: limits, cache and traces are per process and on local disk (see above), there are
 no backups of the `qdrant` and `data` volumes, and nothing schedules `ledgerlens eval online` or alerts on it.
 
+### Accounts (sign in with Google)
+
+With `UI_AUTH=google`, visitors sign in with their Google account before they can ask anything. Each person gets an
+account on first sign-in, with their own rate and spend limits, instead of everyone sharing the UI's key.
+
+```
+visitor ─► UI: Sign in with Google (Streamlit OIDC) ─► verified email
+UI ─► API with UI_API_KEY ("role": "provisioner") + X-User-Email ─► the account (created on first sight) ─► its limits
+```
+
+- Accounts live in SQLite (`data/accounts.db`, on the API's volume). Traces and limits use a hash of the email
+  (`acct-…`), never the address. New accounts get `ACCOUNT_RPM` and `ACCOUNT_DAILY_USD`.
+- `DAILY_USD_TOTAL` caps all users together per day, so many sign-ups can't add up to a large bill. In production
+  the API refuses to start with a provisioner key and no total cap.
+- Only a provisioner key may send `X-User-Email`. It can act as anyone, so it stays a server-side secret of the UI.
+- The Operations page shows every user's questions: with sign-in on, only `ADMIN_EMAILS` see it.
+- The Account page shows the person's limits and today's usage (`GET /me`).
+- Manage accounts: `ledgerlens accounts list`, `ledgerlens accounts set EMAIL --daily-usd 1 --rpm 20`,
+  `ledgerlens accounts set EMAIL --status disabled` (in Docker: `docker compose ... run --rm api ledgerlens accounts list`).
+
+Setup:
+1. Google Cloud Console → APIs & Services → OAuth consent screen (External, publish it), then Credentials → Create
+   OAuth client ID → Web application, with the redirect URI `https://$DOMAIN/oauth2callback` (and
+   `http://localhost:8501/oauth2callback` to try it locally).
+2. Copy `deploy/streamlit-secrets.example.toml` to `secrets/.streamlit/secrets.toml` (production) or
+   `.streamlit/secrets.toml` (local) and fill in the client id, secret and a cookie secret.
+3. In `secrets/users.json`, give the UI's key the provisioner role: `{"api_key": "<ui key>", "id": "ui",
+   "role": "provisioner", "rpm": 600, "daily_usd": 0}` (its own limits only apply to requests without an email).
+4. In `.env`: `UI_AUTH=google`, `DAILY_USD_TOTAL=2.0` (say), `ADMIN_EMAILS=you@gmail.com`, and optionally
+   `ACCOUNT_RPM` / `ACCOUNT_DAILY_USD`.
+
+Spend and rate limits are in memory per API process: a restart resets today's spend (see Docker above).
+
 ## CI
 
 `.github/workflows/ci.yml`, on every push and pull request:

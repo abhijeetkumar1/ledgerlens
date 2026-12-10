@@ -65,8 +65,12 @@ class RateLimiter:
 
 
 class SpendLimiter:
-    def __init__(self):
+    """total_usd: a cap on all users together per day (0 = none), so many accounts can't add up to a large bill."""
+    TOTAL = "*total*"
+
+    def __init__(self, total_usd: float = 0.0):
         self.spent: dict[tuple[str, str], float] = {}  # (user, day) -> USD
+        self.total_usd = total_usd
         self.lock = threading.Lock()
 
     @staticmethod
@@ -74,19 +78,23 @@ class SpendLimiter:
         return user, time.strftime("%Y-%m-%d")
 
     def reserve(self, user: str, limit_usd: float, estimate: float) -> bool:
-        """Reserve the estimate; False (refuse) if it would push today's spend over the limit."""
-        key = self._key(user)
+        """Reserve the estimate; False (refuse) if it would push today's spend over the user's limit or the total."""
+        key, total = self._key(user), self._key(self.TOTAL)
         with self.lock:
-            if self.spent.get(key, 0.0) + estimate > limit_usd:
+            if self.spent.get(key, 0.0) + estimate > limit_usd or self.over_total(estimate):
                 return False
             self.spent[key] = self.spent.get(key, 0.0) + estimate
+            self.spent[total] = self.spent.get(total, 0.0) + estimate
             return True
+
+    def over_total(self, estimate: float) -> bool:
+        return self.total_usd > 0 and self.spent.get(self._key(self.TOTAL), 0.0) + estimate > self.total_usd
 
     def settle(self, user: str, estimate: float, actual: float) -> None:
         """Swap the reservation for the actual cost (usually far lower: max_tokens is an upper bound)."""
-        key = self._key(user)
         with self.lock:
-            self.spent[key] = self.spent.get(key, 0.0) - estimate + actual
+            for key in (self._key(user), self._key(self.TOTAL)):
+                self.spent[key] = self.spent.get(key, 0.0) - estimate + actual
 
     def today(self, user: str) -> float:
         return self.spent.get(self._key(user), 0.0)

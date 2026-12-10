@@ -121,3 +121,12 @@ def test_internal_errors_become_a_clean_500(ws, tmp_path, monkeypatch):
 def test_health(ws, tmp_path):
     h = service(ws, tmp_path).health()
     assert h["tickers"] == ["ACME", "WIDG"] and h["breakers"]["generate"]["state"] == "closed"
+
+
+def test_total_daily_cap_refuses_everyone_once_reached(ws, tmp_path, monkeypatch):
+    monkeypatch.setitem(llm_mod._clients, "openai", FakeOpenAI())
+    svc = service(ws, tmp_path, provider="openai", cache=False)
+    svc.spend.total_usd = 1e-9  # below one answer's estimate: many accounts can't add up past it
+    r = svc.ask("What was WIDG total revenue?", User("a", daily_usd=1.0))
+    assert (r.code, r.http) == ("spend_limit_total", 429) and "service" in r.answer
+    assert svc.spend.today("a") == 0.0

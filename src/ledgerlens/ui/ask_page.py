@@ -7,6 +7,7 @@ import httpx
 import streamlit as st
 
 from ledgerlens import config
+from ledgerlens.ui import session
 from ledgerlens.ui.client import APIError, Client
 
 MODES = {"auto": "Auto (router decides)", "pipeline": "Pipeline", "agent": "Agent"}
@@ -162,7 +163,8 @@ def ask(client: Client, question: str, mode: str, key: str) -> dict:
             elif k == "error":
                 r["error"] = d["message"] + (f" ({d['code']})" if d.get("code") else "")
     except APIError as e:
-        r["error"] = {401: "Invalid API key.", 503: "The API is still loading the index; try again in a few seconds.",
+        r["error"] = {401: "Invalid API key.", 403: e.message,
+                      503: "The API is still loading the index; try again in a few seconds.",
                       429: f"{e.message}. Retry in {e.retry_after or 'a few'} s."}.get(e.status, f"{e.status}: {e.message}")
     except httpx.ConnectError:
         r["error"] = f"The API isn't reachable at {config.API_URL}: start it with `uv run ledgerlens serve`."
@@ -179,7 +181,11 @@ def page() -> None:
                "cited passage.")
     with st.sidebar:
         users = {} if config.ENV == "production" else demo_users()  # never offer demo keys in production
-        if config.UI_API_KEY:
+        email = session.signed_in()
+        if session.auth_on():  # the UI's own key, acting for the signed-in account (its limits apply)
+            api_key = config.UI_API_KEY
+            st.caption(f"Signed in as {email}")
+        elif config.UI_API_KEY:
             api_key = config.UI_API_KEY
         elif users:
             api_key = users[st.selectbox("User (demo keys)", list(users), help="Each key has its own ticker access, "
@@ -188,7 +194,7 @@ def page() -> None:
             api_key = st.text_input("API key", type="password")
         mode = st.radio("Answer with", list(MODES), format_func=MODES.get, help="Auto sends multi-company, "
                         "ranking and relation questions to the agent and everything else to the fixed pipeline")
-        client = Client(api_key)
+        client = Client(api_key, email=email)
         info = client.ready()
         if info:
             st.caption(f"API ready · {len(info['tickers'])} companies: {', '.join(info['tickers'])} · "

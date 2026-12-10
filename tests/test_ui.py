@@ -132,3 +132,23 @@ def test_ops_page_renders_from_traces():
 def test_ops_page_without_traces():
     at = AppTest.from_file(str(UI / "ops_page.py"), default_timeout=30).run()
     assert not at.exception and "No traces yet" in at.info[0].value
+
+
+def test_sign_in_gate_and_pages_by_role(fake_api, monkeypatch):
+    from ledgerlens.ui import session
+
+    monkeypatch.setattr(config, "UI_AUTH", "google")
+    at = AppTest.from_file(str(UI / "app.py"), default_timeout=30).run()  # signed out: only the sign-in page
+    assert not at.exception and at.button[0].label == "Sign in with Google" and not at.chat_input
+
+    seen = {}
+    monkeypatch.setattr(session, "signed_in", lambda: "ada@example.com")
+    monkeypatch.setattr(Client, "__init__", lambda self, key, *a, email=None, **kw: seen.update(key=key, email=email))
+    monkeypatch.setattr(config, "UI_API_KEY", "ui-key")
+    at = AppTest.from_file(str(UI / "ask_page.py"), default_timeout=30).run()
+    assert not at.exception and seen == {"key": "ui-key", "email": "ada@example.com"}  # acts for the account
+    assert any("Signed in as ada@example.com" in c.value for c in at.caption) and not at.selectbox  # no demo keys
+
+    assert not session.is_admin()  # Operations shows every user's questions: admins only
+    monkeypatch.setattr(config, "ADMIN_EMAILS", {"ada@example.com"})
+    assert session.is_admin()

@@ -33,8 +33,11 @@ def parse_sse(lines) -> Iterator[dict]:
 
 
 class Client:
-    def __init__(self, api_key: str, base_url: str = config.API_URL, transport: httpx.BaseTransport | None = None):
-        self.http = httpx.Client(base_url=base_url, headers={"X-API-Key": api_key}, transport=transport,
+    def __init__(self, api_key: str, base_url: str = config.API_URL, transport: httpx.BaseTransport | None = None,
+                 email: str | None = None):
+        """email: the signed-in account the UI acts for (UI_AUTH=google; api_key is then the UI's provisioner key)."""
+        headers = {"X-API-Key": api_key} | ({"X-User-Email": email} if email else {})
+        self.http = httpx.Client(base_url=base_url, headers=headers, transport=transport,
                                  timeout=httpx.Timeout(120, connect=5))
 
     def _raise(self, r: httpx.Response) -> None:
@@ -55,6 +58,12 @@ class Client:
 
     def feedback(self, trace_id: str, rating: str, comment: str = "") -> None:
         self._raise(self.http.post("/feedback", json={"trace_id": trace_id, "rating": rating, "comment": comment}))
+
+    def me(self) -> dict:
+        """The caller's limits and today's spend."""
+        r = self.http.get("/me")
+        self._raise(r)
+        return r.json()
 
     def ready(self) -> dict | None:
         try:

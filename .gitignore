@@ -15,6 +15,7 @@ data/*
 
 # production API keys (docker-compose.prod.yml)
 secrets/
+.streamlit/secrets.toml
 
 CLAUDE.md
 .DS_Store

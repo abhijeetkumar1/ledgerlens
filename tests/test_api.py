@@ -214,3 +214,29 @@ def test_feedback_metrics_and_online_eval_sample(ws, tmp_path):
     assert c.post("/feedback", json={"trace_id": "nope", "rating": "up"}, headers=h).status_code == 422
     m = c.get("/metrics").text
     assert 'rag_requests_total{outcome="answered",route="pipeline"}' in m and 'rag_feedback_total{rating="down"}' in m
+
+
+def test_ui_key_acts_for_signed_in_accounts_with_their_own_limits(ws, tmp_path, monkeypatch):
+    from ledgerlens.platform.accounts import Accounts
+
+    monkeypatch.setattr(config, "ACCOUNT_RPM", 1)
+    svc = service(ws, tmp_path)
+    c = client_for(svc)
+    svc.users = {**USERS, "k-ui": User("ui", rpm=1000, provisioner=True)}
+    q = {"question": "What was WIDG total revenue?"}
+    ada, bob = ({"X-API-Key": "k-ui", "X-User-Email": e} for e in ("ada@example.com", "bob@example.com"))
+    assert c.post("/ask", json=q, headers=ada).status_code == 403  # accounts not enabled on this API
+    svc.accounts = Accounts(tmp_path / "accounts.db")
+
+    me = c.get("/me", headers=ada).json()
+    assert me["email"] == "ada@example.com" and me["rpm"] == 1 and me["id"].startswith("acct-")
+    assert c.post("/ask", json=q, headers=ada).status_code == 200
+    assert c.post("/ask", json=q, headers=ada).status_code == 429  # ada's own limit (1/min), not the UI key's
+    assert c.post("/ask", json=q, headers=bob).status_code == 200  # bob has his own bucket
+    assert c.get("/me", headers={"X-API-Key": "k-ui"}).json()["id"] == "ui"  # no email: the key itself
+
+    assert c.get("/me", headers={"X-API-Key": "k-all", "X-User-Email": "ada@example.com"}).status_code == 403
+    assert c.get("/me", headers={"X-API-Key": "k-ui", "X-User-Email": "nope"}).status_code == 422
+    svc.accounts.set("bob@example.com", status="disabled")
+    r = c.post("/ask", json=q, headers=bob)
+    assert r.status_code == 403 and "disabled" in r.json()["detail"]

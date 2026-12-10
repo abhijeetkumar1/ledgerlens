@@ -261,6 +261,24 @@ def _gate(path, out: dict, compare, save: bool) -> None:
     print(f"\ngate passed: {path.name}")
 
 
+def cmd_accounts(args) -> None:
+    from ledgerlens.platform.accounts import Accounts
+
+    accounts = Accounts()
+    if args.action == "list":
+        rows = accounts.list()
+        for a in rows:
+            print(f"{a['email']:<40} {a['status']:<9} {a['rpm']:>5g}/min  ${a['daily_usd']:.2f}/day  "
+                  f"since {a['created_at'][:10]}  last seen {a['last_seen'][:10]}")
+        print(f"{len(rows)} accounts")
+        return
+    if not args.email:
+        sys.exit("accounts set: give the account's EMAIL")
+    if not accounts.set(args.email, status=args.status, rpm=args.rpm, daily_usd=args.daily_usd):
+        sys.exit(f"no account for {args.email} (it is created at the first sign-in)")
+    print(f"updated {args.email} (takes effect at its next request)")
+
+
 def cmd_eval_probes(args) -> None:
     from ledgerlens.evaluation import probes
     from ledgerlens.retrieval.retriever import Retriever
@@ -354,6 +372,14 @@ def main() -> None:
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8501)
     p.set_defaults(fn=cmd_ui)
+
+    p = sub.add_parser("accounts", help="the accounts of people who sign in to the UI (UI_AUTH=google)")
+    p.add_argument("action", choices=["list", "set"])
+    p.add_argument("email", nargs="?")
+    p.add_argument("--status", choices=["active", "disabled"])
+    p.add_argument("--rpm", type=float, help="questions per minute")
+    p.add_argument("--daily-usd", type=float, help="spend limit per day")
+    p.set_defaults(fn=cmd_accounts)
     args = parser.parse_args()
     if args.cmd == "eval":
         os.environ.setdefault("RERANK_CACHE", "on")  # see retrieval.rerank: reruns and CI replay recorded scores

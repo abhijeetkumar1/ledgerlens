@@ -22,6 +22,8 @@ class User:
     tickers: tuple[str, ...] | None = None  # None = all indexed tickers
     rpm: float = 30                          # requests per minute
     daily_usd: float = 1.0                   # spend limit per day
+    email: str | None = None                 # signed-in accounts (platform.accounts)
+    provisioner: bool = False                # the UI's key: may act for a signed-in email (X-User-Email)
 
     def allows(self, ticker: str) -> bool:
         return self.tickers is None or ticker in self.tickers
@@ -36,13 +38,14 @@ LOCAL = User("local")  # the CLI: no limits that matter, sees everything
 
 
 def load_users(path: Path) -> dict[str, User]:
-    """{api_key: User} from JSON: [{"api_key", "id", "tickers"?, "rpm"?, "daily_usd"?}]. Demo only: real keys are
-    hashed at rest and issued by an identity provider; users come from a token's claims."""
+    """{api_key: User} from JSON: [{"api_key", "id", "tickers"?, "rpm"?, "daily_usd"?, "role"?}]. role "provisioner":
+    the UI's key, which may act for signed-in accounts (platform.accounts). People who sign in get accounts; this file
+    holds the service keys and your own."""
     out = {}
     for u in json.loads(path.read_text()):
         t = u.get("tickers")
         out[u["api_key"]] = User(u["id"], tuple(x.upper() for x in t) if t else None, u.get("rpm", 30),
-                                 u.get("daily_usd", 1.0))
+                                 u.get("daily_usd", 1.0), provisioner=u.get("role") == "provisioner")
     return out
 
 

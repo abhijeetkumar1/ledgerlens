@@ -33,6 +33,9 @@ services:
     environment:
       LEDGERLENS_ENV: production
       UI_API_KEY: ${UI_API_KEY:?set UI_API_KEY in .env}
+    volumes:
+      # Google sign-in (UI_AUTH=google): secrets/.streamlit/secrets.toml, the [auth] section (README: "Accounts")
+      - ./secrets/.streamlit:/app/.streamlit:ro
     restart: unless-stopped
 
   caddy:

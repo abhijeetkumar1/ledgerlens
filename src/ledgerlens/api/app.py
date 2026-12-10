@@ -9,9 +9,11 @@ Endpoints
   POST /ask           JSON in, JSON out; refusals carry their status (403 access, 422 input, 429 limits)
   POST /ask/stream    Server-Sent Events: meta, route, step*, sources, token*, reset?, checks, done | error
   POST /feedback      thumbs up/down (+ comment) on a trace_id
+  GET  /me            the caller's limits and today's spend
   GET  /metrics       Prometheus text format
 Auth: header X-API-Key -> a user (USERS_FILE, else users.example.json: demo keys): ticker allowlist, requests/min,
-$/day. The rate limit is checked before any work (429 + Retry-After).
+$/day. The rate limit is checked before any work (429 + Retry-After). Accounts: a "provisioner" key (the UI's) plus
+X-User-Email acts as that signed-in account, with the account's own limits (platform.accounts).
 Streaming: once the stream has started the status is 200, so later refusals and failures arrive as `error` events.
 A client that disconnects cancels its request (Service.stream).
 """
@@ -35,6 +37,7 @@ from ledgerlens import config
 from ledgerlens.guardrails.input import MAX_QUESTION_CHARS
 from ledgerlens.platform import telemetry
 from ledgerlens.platform.access import User, load_users
+from ledgerlens.platform.accounts import AccountDisabled, Accounts
 from ledgerlens.service import Service
 
 log = logging.getLogger("ledgerlens.api")
@@ -62,7 +65,10 @@ def users_file() -> Path:
 
 def default_service() -> Service:
     from ledgerlens.answer.pipeline import build_pipeline
-    return Service(build_pipeline(), users=load_users(users_file()))
+    svc = Service(build_pipeline(), users=load_users(users_file()))
+    if any(u.provisioner for u in svc.users.values()):  # a UI that signs people in: they get accounts
+        svc.accounts = Accounts()
+    return svc
 
 
 def create_app(make_service: Callable[[], Service] = default_service) -> FastAPI:
@@ -94,11 +100,21 @@ def create_app(make_service: Callable[[], Service] = default_service) -> FastAPI
 
     Svc = Annotated[Service, Depends(svc)]
 
-    def current_user(s: Svc, x_api_key: Annotated[str | None, Header()] = None) -> User:
+    def current_user(s: Svc, x_api_key: Annotated[str | None, Header()] = None,
+                     x_user_email: Annotated[str | None, Header()] = None) -> User:
         u = s.user(x_api_key)
         if u is None:
             raise HTTPException(401, "missing or invalid X-API-Key")
-        return u
+        if x_user_email is None:
+            return u
+        try:
+            return s.account(u, x_user_email)
+        except PermissionError as e:
+            raise HTTPException(403, str(e)) from None
+        except AccountDisabled:
+            raise HTTPException(403, "this account is disabled") from None
+        except ValueError as e:
+            raise HTTPException(422, f"X-User-Email: {e}") from None
 
     def rate_limited(user: Annotated[User, Depends(current_user)], s: Svc) -> User:
         wait = s.admit(user)
@@ -143,6 +159,10 @@ def create_app(make_service: Callable[[], Service] = default_service) -> FastAPI
     def feedback(body: FeedbackIn, user: Caller, s: Svc):
         s.feedback(body.trace_id, user, body.rating, body.comment)
         return {"ok": True}
+
+    @app.get("/me")
+    def me(user: Caller, s: Svc):
+        return s.usage(user)
 
     @app.get("/metrics")
     def metrics():

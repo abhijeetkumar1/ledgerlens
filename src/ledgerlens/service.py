@@ -98,7 +98,8 @@ class Service:
     def __init__(self, pipeline: Pipeline, settings: Settings | None = None, users: dict[str, User] | None = None):
         self.pipeline, self.s, self.users = pipeline, settings or Settings(), users or {}
         self.cache = ExactCache(self.version)
-        self.rate, self.spend = RateLimiter(), SpendLimiter()
+        self.rate, self.spend = RateLimiter(), SpendLimiter(config.DAILY_USD_TOTAL)
+        self.accounts = None  # platform.accounts.Accounts when the UI signs people in (the API sets it)
         if self.s.otel:
             telemetry.setup_otel()
 
@@ -113,6 +114,19 @@ class Service:
 
     def user(self, api_key: str | None) -> User | None:
         return self.users.get(api_key or "")
+
+    def account(self, caller: User, email: str) -> User:
+        """The signed-in account `caller` (a provisioner: the UI) acts for. Raises PermissionError, ValueError,
+        accounts.AccountDisabled."""
+        if not caller.provisioner:
+            raise PermissionError("this key can't act for other users")
+        if self.accounts is None:
+            raise PermissionError("accounts are not enabled on this API")
+        return self.accounts.user(email)
+
+    def usage(self, user: User) -> dict:
+        return {"id": user.id, "email": user.email, "tickers": list(user.tickers) if user.tickers else None,
+                "rpm": user.rpm, "daily_usd": user.daily_usd, "spent_today_usd": round(self.spend.today(user.id), 6)}
 
     def admit(self, user: User) -> float:
         """0.0, or the seconds to wait (rate limited). The API calls it before any work, to answer 429."""
@@ -205,6 +219,9 @@ class Service:
                     sp["estimated_cost_usd"] = round(est, 6)
                     if not self.spend.reserve(user.id, user.daily_usd, est):
                         sp["blocked"] = True
+                        if self.spend.over_total(est):
+                            raise Refusal("spend_limit_total", "The service has reached its usage limit for today. "
+                                          "Try again tomorrow.", 429)
                         raise Refusal("spend_limit",
                                       f"Daily usage limit reached (${user.daily_usd:.2f}). Try again tomorrow.", 429)
                     reserved.append(est)

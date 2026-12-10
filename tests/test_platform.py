@@ -10,6 +10,7 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanE
 from ledgerlens import config
 from ledgerlens.platform import resilience, telemetry
 from ledgerlens.platform.access import User, denied, load_users, violations
+from ledgerlens.platform.accounts import AccountDisabled, Accounts, account_id
 from ledgerlens.platform.cache import ExactCache, normalize
 from ledgerlens.platform.limits import SpendLimiter, TokenBucket
 from ledgerlens.platform.resilience import CircuitBreaker
@@ -49,6 +50,34 @@ def test_spend_limiter_reserves_the_estimate_and_settles_the_actual():
     assert s.today("u") == pytest.approx(0.001) and s.reserve("u", 0.01, 0.006)
 
 
+def test_spend_limiter_total_cap_across_users():
+    s = SpendLimiter(total_usd=0.01)
+    assert s.reserve("a", 1.0, 0.006) and not s.reserve("b", 1.0, 0.006)  # b is under its own limit, not the total
+    assert s.over_total(0.006) and not s.over_total(0.003)
+    s.settle("a", 0.006, 0.001)  # the actual cost frees the rest of the reservation for everyone
+    assert s.reserve("b", 1.0, 0.006) and s.today("b") == pytest.approx(0.006)
+    assert SpendLimiter().reserve("a", 1000.0, 100.0)  # no total cap by default
+
+
+def test_accounts_created_at_first_sign_in_with_default_limits(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "ACCOUNT_RPM", 6)
+    monkeypatch.setattr(config, "ACCOUNT_DAILY_USD", 0.10)
+    acc = Accounts(tmp_path / "accounts.db")
+    u = acc.user("  Ada@Example.com ")
+    assert (u.email, u.rpm, u.daily_usd, u.tickers) == ("ada@example.com", 6, 0.10, None)
+    assert u.id == account_id("ada@example.com") and "ada" not in u.id  # traces carry a hash, not the address
+    assert acc.user("ada@example.com").id == u.id and len(acc.list()) == 1  # same person, same account
+    assert acc.set("ADA@example.com", daily_usd=0.5, rpm=None) and acc.user("ada@example.com").daily_usd == 0.5
+    assert acc.set("ada@example.com", status="disabled")
+    with pytest.raises(AccountDisabled):
+        acc.user("ada@example.com")
+    assert not acc.set("nobody@example.com", status="disabled")
+    with pytest.raises(ValueError):
+        acc.user("not an email")
+    with pytest.raises(ValueError):
+        acc.set("ada@example.com", status="banned")
+
+
 def test_cache_normalizes_and_isolates_scope_and_version():
     assert normalize("What was Apple’s revenue in FY2025?") == normalize("what was apple's revenue in fiscal year 2025")
     c = ExactCache("v1")
@@ -84,7 +113,7 @@ def test_users_and_filters(tmp_path):
 
 def test_production_refuses_demo_settings(tmp_path, monkeypatch):
     for k, v in {"ENV": "production", "USERS_FILE": "", "QDRANT_URL": "http://qdrant:6333", "QDRANT_API_KEY": "",
-                 "GUARDRAIL_ON_FAIL": "warn", "UI_API_KEY": ""}.items():
+                 "GUARDRAIL_ON_FAIL": "warn", "UI_API_KEY": "", "UI_AUTH": "off", "DAILY_USD_TOTAL": 0.0}.items():
         monkeypatch.setattr(config, k, v)
     api = config.production_problems("api")
     assert len(api) == 3 and "USERS_FILE is not set" in api[0]
@@ -104,6 +133,22 @@ def test_production_refuses_demo_settings(tmp_path, monkeypatch):
     assert config.production_problems("api") == [] and config.production_problems("ui") == []
     monkeypatch.setattr(config, "UI_API_KEY", "demo-key-all")
     assert config.production_problems("ui") == ["UI_API_KEY is a demo key"]
+    monkeypatch.setattr(config, "UI_API_KEY", "u" * 32)
+
+    # accounts: a provisioner key means open sign-up, so a total cap is required; Google sign-in needs its secrets
+    p.write_text(json.dumps([{"api_key": "k" * 32, "id": "ui", "role": "provisioner"}]))
+    assert config.production_problems("api") == [
+        "DAILY_USD_TOTAL is not set (anyone with a Google account can sign up: cap the total spend per day)"]
+    monkeypatch.setattr(config, "DAILY_USD_TOTAL", 5.0)
+    assert config.production_problems("api") == []
+    monkeypatch.setattr(config, "UI_AUTH", "google")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    assert "no .streamlit/secrets.toml" in config.production_problems("ui")[0]
+    (tmp_path / ".streamlit").mkdir()
+    (tmp_path / ".streamlit" / "secrets.toml").write_text(
+        '[auth]\nredirect_uri = "https://x/oauth2callback"\ncookie_secret = "s"\n[auth.google]\nclient_id = "c"\n')
+    assert config.production_problems("ui") == []
     monkeypatch.setattr(config, "ENV", "dev")  # outside production nothing is enforced
     monkeypatch.setattr(config, "USERS_FILE", "")
     assert config.production_problems("api") == []

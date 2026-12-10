@@ -44,6 +44,14 @@ OTEL_EXPORT = os.getenv("OTEL_EXPORT", "1") == "1"          # OTel spans (Phoeni
 # The Streamlit UI is a client of the API
 API_URL = os.getenv("API_URL", "http://localhost:8000")
 UI_API_KEY = os.getenv("UI_API_KEY", "")                    # empty = pick a demo key in the UI
+# Accounts: UI_AUTH=google = visitors sign in with Google (.streamlit/secrets.toml [auth]); the UI then acts for each
+# account with UI_API_KEY, which must be a "provisioner" user. New accounts get these limits (ledgerlens accounts set).
+UI_AUTH = os.getenv("UI_AUTH", "off").lower()               # off | google
+ADMIN_EMAILS = {e.strip().lower() for e in os.getenv("ADMIN_EMAILS", "").split(",") if e.strip()}  # see Operations
+ACCOUNT_RPM = float(os.getenv("ACCOUNT_RPM", "6"))
+ACCOUNT_DAILY_USD = float(os.getenv("ACCOUNT_DAILY_USD", "0.10"))
+# All users together, per day (0 = no cap): what many accounts can spend at most, whatever their own limits
+DAILY_USD_TOTAL = float(os.getenv("DAILY_USD_TOTAL", "0"))
 
 QDRANT_URL = os.getenv("QDRANT_URL", "")          # empty = embedded local store under data/qdrant
 QDRANT_API_KEY = os.getenv("QDRANT_API_KEY", "")  # the Qdrant server's key (QDRANT__SERVICE__API_KEY on the server)
@@ -80,7 +88,11 @@ def production_problems(component: str) -> list[str]:
         elif not path.is_file():
             problems.append(f"USERS_FILE {path} does not exist")
         else:
-            keys = [u.get("api_key", "") for u in json.loads(path.read_text())]
+            users = json.loads(path.read_text())
+            keys = [u.get("api_key", "") for u in users]
+            if any(u.get("role") == "provisioner" for u in users) and DAILY_USD_TOTAL <= 0:
+                problems.append("DAILY_USD_TOTAL is not set (anyone with a Google account can sign up: cap the total "
+                                "spend per day)")
             if any(k.startswith("demo-key") for k in keys):
                 problems.append("USERS_FILE contains demo keys (demo-key-*)")
             if any(len(k) < 24 for k in keys):
@@ -94,4 +106,20 @@ def production_problems(component: str) -> list[str]:
             problems.append("UI_API_KEY is not set (the UI would offer the public demo keys)")
         elif UI_API_KEY.startswith("demo-key"):
             problems.append("UI_API_KEY is a demo key")
+        if UI_AUTH not in ("off", "google"):
+            problems.append(f"UI_AUTH is {UI_AUTH!r}: off or google")
+        elif UI_AUTH == "google" and not streamlit_auth_configured():
+            problems.append("UI_AUTH=google but no .streamlit/secrets.toml with an [auth] section (Google client)")
     return problems
+
+
+def streamlit_auth_configured() -> bool:
+    """A secrets.toml where Streamlit looks for it (the working directory, then home) with [auth] and [auth.google]."""
+    import tomllib
+
+    for path in (Path.cwd() / ".streamlit" / "secrets.toml", Path.home() / ".streamlit" / "secrets.toml"):
+        if path.is_file():
+            auth = tomllib.loads(path.read_text()).get("auth", {})
+            if auth.get("redirect_uri") and auth.get("cookie_secret") and auth.get("google", {}).get("client_id"):
+                return True
+    return False
