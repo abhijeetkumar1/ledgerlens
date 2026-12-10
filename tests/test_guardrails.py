@@ -33,6 +33,28 @@ def test_derived_numbers_need_the_unit_and_one_row():
     assert not check_answer("Net sales grew 7.4% [1].", [TABLE])["passed"]  # not derivable: wrong
 
 
+def test_list_positions_are_not_figures():
+    answer = "".join(f"{i}. Rival {chr(64 + i)} [1]\n" for i in range(1, 13)) + "Net sales were $416,161 million [1]."
+    assert check_answer(answer, [TABLE])["passed"]
+    assert not check_answer("12. Net sales were $445,292 million [1].", [TABLE])["passed"]  # the figure still counts
+
+
+MSFT, NVDA = "Total revenue | 331,839 | 281,724", "Revenue | 215,938 | 130,497"
+
+
+def test_calculate_results_need_operands_from_the_cited_passages():
+    sum_ = [("331839 + 215938", 547777.0)]
+    answer = "Combined revenue was $547,777 million ($547.8 billion) [1][2]."
+    assert not check_answer(answer, [MSFT, NVDA])["passed"]  # no calculation: not derivable
+    r = check_answer(answer, [MSFT, NVDA], computed=sum_)
+    assert r["passed"] and set(r["derived_numbers"]) == {"547777", "547.8"}
+    assert not check_answer(answer, [MSFT], computed=sum_)["passed"]  # 215,938 isn't in what it cited
+    invented = [("331839 + 245000", 576839.0)]
+    assert not check_answer("Combined revenue was $576,839 million [1][2].", [MSFT, NVDA], computed=invented)["passed"]
+    tampered = "Combined revenue was $586,121 million [1][2]."  # +7%
+    assert not check_answer(tampered, [MSFT, NVDA], computed=sum_)["passed"]
+
+
 def test_refusal_is_not_an_uncited_answer():
     assert check_answer("I don't know based on the provided filings.", [TABLE])["passed"]
 

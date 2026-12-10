@@ -51,6 +51,7 @@ class AgentResult:
     tool_sequence: list = field(default_factory=list)
     self_corrected: bool = False
     cost_usd: float = 0.0
+    calcs: list = field(default_factory=list)  # the calculate tool's (expression, result), for the output checks
 
 
 def chat_model(model: str = config.CHAT_MODEL):
@@ -112,7 +113,8 @@ class Agent:
         return AgentResult(
             text=answer, hits=ev.hits, stop_reason=stop_reason, budget=budget.summary(),
             tool_sequence=[[c["name"], c["args"]] for m in messages for c in getattr(m, "tool_calls", None) or []],
-            self_corrected=sum(isinstance(m, HumanMessage) for m in messages) > 1, cost_usd=budget.cost)
+            self_corrected=sum(isinstance(m, HumanMessage) for m in messages) > 1, cost_usd=budget.cost,
+            calcs=list(ev.calcs))
 
 
 def _event(node: str, msgs: list, budget: Budget, ev: Evidence, stop_reason: str | None) -> dict:

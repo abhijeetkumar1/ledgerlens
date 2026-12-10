@@ -94,7 +94,8 @@ def create_app(make_service: Callable[[], Service] = default_service) -> FastAPI
             svc = make_service()
             svc.warmup()
             state.update(svc=svc, ready=True, startup_s=round(time.perf_counter() - t, 2))
-        except Exception as e:  # reported by /ready; the process stays up to say so
+        except (Exception, SystemExit) as e:  # reported by /ready; the process stays up to say so. SystemExit too:
+            # the retriever raises it for an empty or half-ingested index, and it would end this thread silently
             log.exception("startup failed")
             state["error"] = f"{type(e).__name__}: {str(e)[:300]}"
 

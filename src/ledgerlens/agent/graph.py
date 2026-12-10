@@ -34,7 +34,7 @@ passages already retrieved above, citing them as [n]. If they do not contain the
 
 CHECK = """Check before you finish: these numbers in your answer do not appear in the passages you cited: {nums}.
 For each one, find it in a retrieved passage and cite that passage, compute it with calculate, or remove it.
-Then give the corrected final answer."""
+Then write the whole final answer again, for the user: do not mention this check, a correction or your steps."""
 
 
 class AgentState(TypedDict):
@@ -109,8 +109,9 @@ def finalize_node(state: AgentState, config) -> dict:
 
 def check_node(state: AgentState, config) -> dict:
     run = _run(config)
-    with run["trace"].span("output_check") as sp:
-        report = check_answer(state["messages"][-1].content, [h["text"] for h in run["evidence"].hits])
+    with run["trace"].span("agent_check") as sp:
+        report = check_answer(state["messages"][-1].content, [h["text"] for h in run["evidence"].hits],
+                              computed=run["evidence"].calcs)
         sp.update(ungrounded=report["ungrounded_numbers"], invalid_citations=report["invalid_citations"])
     retry_ok = not run["budget"].exceeded(prompt_tokens(run, state["messages"]))
     if report["ungrounded_numbers"] and not state.get("checked") and retry_ok:

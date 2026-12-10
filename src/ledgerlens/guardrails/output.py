@@ -5,6 +5,8 @@
                            (for financial Q&A, a hallucinated number is the most damaging failure)
   explain_derived          tolerant mode: a number DERIVED from cited figures (unit conversion, growth %, difference)
                            is reported as derived instead of ungrounded
+  explain_computed         tolerant mode: a number the agent's calculate tool returned, from operands that all appear
+                           in the cited passages, is reported as derived too
 
 Rule-based on purpose: no LLM call, milliseconds, fully explainable. Their limit is precision (a correctly derived
 number the rules can't reconstruct is still flagged), so the policy is "warn", not "block".
@@ -16,6 +18,8 @@ from ledgerlens.answer.prompt import is_refusal
 CITE_RE = re.compile(r"\[(\d+)\]")
 # a number not glued to letters or hyphens (skips "FY2025", "10-K", "E-4471"); optional $, thousands commas, decimals, %
 NUM_RE = re.compile(r"(?<![\w.\-])\$?\d[\d,]*(?:\.\d+)?%?(?![\w\-])")
+LIST_MARKER_RE = re.compile(r"(?m)^[ \t]*\d+[.)](?=[ \t])")  # "10. Broadcom": a list position, not a figure
+CALC_CONSTANTS = {"1", "100", "1000", "1000000"}  # in "(a / b - 1) * 100" or "/ 1000": not figures to look up
 
 
 def _norm(num: str) -> str:
@@ -51,7 +55,7 @@ def check_citations(answer: str, k: int) -> dict:
 
 def check_numeric_grounding(answer: str, passages: list[str]) -> list[str]:
     """Numbers in the answer (citations stripped) that appear in none of the given passages."""
-    in_answer = extract_numbers(CITE_RE.sub(" ", answer))
+    in_answer = extract_numbers(LIST_MARKER_RE.sub(" ", CITE_RE.sub(" ", answer)))
     in_sources = set().union(*(extract_numbers(p, skip_trivial=False) for p in passages)) if passages else set()
     return sorted(in_answer - in_sources, key=lambda x: (len(x), x))
 
@@ -98,9 +102,34 @@ def explain_derived(answer: str, numbers: list[str], passages: list[str], rel_to
     return out
 
 
-def check_answer(answer: str, passages: list[str], tolerant: bool = True) -> dict:
+def explain_computed(answer: str, numbers: list[str], sources: list[str],
+                     computed: list[tuple[str, float]]) -> dict[str, str]:
+    """For numbers still not found: did the agent's calculate tool return them (exactly, or rounded, or in billions
+    when the answer says "billion")? Only from a calculation whose operands ALL appear in the cited passages, so a
+    number computed from invented inputs, or a tampered result, stays ungrounded. Returns {number: how}."""
+    in_sources = set().union(*(extract_numbers(p, skip_trivial=False) for p in sources)) if sources else set()
+    grounded = [(expr, v) for expr, v in computed
+                if extract_numbers(expr, skip_trivial=False) - CALC_CONSTANTS <= in_sources]
+    units = {}
+    for m in re.finditer(r"(\$?\d[\d,]*(?:\.\d+)?)\s*(billion)?", CITE_RE.sub(" ", answer), re.IGNORECASE):
+        units.setdefault(_norm(m.group(1)), (m.group(2) or "").lower())
+    out = {}
+    for raw in numbers:
+        x = float(raw)
+        decimals = len(raw.split(".")[1]) if "." in raw else 0
+        tol = 0.5 * 10 ** -decimals  # the answer's own rounding of the tool's result
+        for expr, v in grounded:
+            if abs(v - x) <= tol or (units.get(raw) == "billion" and abs(v / 1000 - x) <= tol):
+                out[raw] = f"calculate: {expr} = {v:g}"
+                break
+    return out
+
+
+def check_answer(answer: str, passages: list[str], tolerant: bool = True,
+                 computed: list[tuple[str, float]] | None = None) -> dict:
     """All output checks. `passages`: the texts in the prompt, in order. Numbers are verified against what the
-    answer CITED; if it cited nothing, against everything retrieved."""
+    answer CITED; if it cited nothing, against everything retrieved. `computed`: the agent's calculate calls,
+    (expression, result)."""
     report = {"refused": is_refusal(answer), **check_citations(answer, len(passages))}
     valid = [n for n in report["cited"] if 1 <= n <= len(passages)]
     sources = [passages[n - 1] for n in valid] or passages
@@ -108,5 +137,9 @@ def check_answer(answer: str, passages: list[str], tolerant: bool = True) -> dic
     if tolerant and report["ungrounded_numbers"]:
         report["derived_numbers"] = explain_derived(answer, report["ungrounded_numbers"], sources)
         report["ungrounded_numbers"] = [n for n in report["ungrounded_numbers"] if n not in report["derived_numbers"]]
+        if computed and report["ungrounded_numbers"]:
+            report["derived_numbers"].update(explain_computed(answer, report["ungrounded_numbers"], sources, computed))
+            report["ungrounded_numbers"] = [n for n in report["ungrounded_numbers"]
+                                            if n not in report["derived_numbers"]]
     report["passed"] = not (report["invalid_citations"] or report["uncited_answer"] or report["ungrounded_numbers"])
     return report

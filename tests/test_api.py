@@ -89,6 +89,19 @@ def kinds(events) -> list[str]:
     return out
 
 
+def test_ready_reports_a_startup_that_exits():
+    def no_index():  # what the retriever raises while the index is empty or being ingested
+        raise SystemExit("no filings in /data: run `ledgerlens ingest TICKER ...` first")
+
+    with TestClient(create_app(no_index)) as c:
+        for _ in range(200):
+            if c.get("/ready").json()["detail"] != "starting up":
+                break
+            time.sleep(0.01)
+        r = c.get("/ready")
+        assert r.status_code == 503 and r.json()["detail"].startswith("SystemExit: no filings")
+
+
 def test_health_ready_auth_and_validation(ws, tmp_path):
     gate = threading.Event()
     svc = service(ws, tmp_path)

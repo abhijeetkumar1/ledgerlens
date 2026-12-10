@@ -156,9 +156,9 @@ class Pipeline:
         return text, usage
 
     @staticmethod
-    def check(text: str, hits: list[dict], tr: Trace) -> dict:
+    def check(text: str, hits: list[dict], tr: Trace, computed: list[tuple[str, float]] | None = None) -> dict:
         with tr.span("output_checks", tolerant=True) as sp:
-            report = check_answer(text, [h["text"] for h in hits])
+            report = check_answer(text, [h["text"] for h in hits], computed=computed)
             # PII in the answer that no passage contains: the model made it up or echoed the user's
             source_pii = {k for h in hits for k in redact(h["text"])[1]}
             report["pii_not_in_sources"] = sorted(set(redact(text)[1]) - source_pii)
@@ -246,7 +246,7 @@ class Pipeline:
         if emit:  # the agent's answer arrives whole (its last LLM call isn't streamed)
             emit("sources", {"hits": res.hits})
             emit("token", {"text": res.text})
-        checks = self.check(res.text, res.hits, tr)
+        checks = self.check(res.text, res.hits, tr, computed=res.calcs)
         # the agent's evidence isn't quarantined (it has already read it): flagged passages are reported
         checks["injection_flagged"] = [h["id"] for h in res.hits if detect_injection(h["text"])]
         return done(text=res.text, hits=res.hits, checks=checks, refused_by="llm" if prompt.is_refusal(res.text) else None,

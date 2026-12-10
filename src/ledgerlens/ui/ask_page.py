@@ -145,7 +145,7 @@ def render(r: dict, key: str, client: Client | None, live: bool = False) -> None
     if (q := (r.get("done") or {}).get("standalone_question") or r.get("standalone")) and not live:
         answering(q)
     if r.get("steps") and not live:
-        with st.expander(f"Agent: {len(r['steps'])} steps", icon=":material/account_tree:"):
+        with st.expander("Agent steps", icon=":material/account_tree:"):
             st.markdown("\n".join(f"- {s}" for s in r["steps"]))
     if r.get("error"):
         st.error(r["error"], icon=":material/error:")

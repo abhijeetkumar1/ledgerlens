@@ -37,7 +37,7 @@ SPAN_KIND = {"plan": "CHAIN", "retrieve": "RETRIEVER", "rerank": "RERANKER", "ge
              "input_checks": "GUARDRAIL", "injection_scan": "GUARDRAIL", "relevance_floor": "GUARDRAIL",
              "access_check": "GUARDRAIL", "access_violation": "GUARDRAIL", "output_checks": "GUARDRAIL",
              "spend_check": "GUARDRAIL", "moderation": "GUARDRAIL", "cache_lookup": "CHAIN", "route": "CHAIN", "agent": "AGENT",
-             "agent_step": "LLM", "finalize": "LLM", "output_check": "GUARDRAIL", "tool_refused": "GUARDRAIL"}
+             "agent_step": "LLM", "finalize": "LLM", "agent_check": "GUARDRAIL", "tool_refused": "GUARDRAIL"}
 # spans whose cost_usd is the total of their child spans (the agent run = its agent_step + finalize calls): not
 # summed again
 TOTAL_SPANS = {"agent"}

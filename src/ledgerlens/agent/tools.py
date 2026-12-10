@@ -38,6 +38,7 @@ class Evidence:
     def __init__(self):
         self.hits: list[dict] = []
         self._num: dict[str, int] = {}
+        self.calcs: list[tuple[str, float]] = []  # calculate's (expression, result): checked against the passages
 
     def add(self, hit: dict) -> int:
         if hit["id"] not in self._num:
@@ -148,6 +149,7 @@ def make_tools(R: Retriever, catalog: Catalog, relations: list[dict], evidence: 
             try:
                 v = safe_eval(expression)
                 sp["result"] = v
+                evidence.calcs.append((expression, float(v)))
                 return f"{expression} = {v:,.4f}".rstrip("0").rstrip(".")
             except (ValueError, SyntaxError, ZeroDivisionError, OverflowError) as e:
                 sp["error"] = str(e)
