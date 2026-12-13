@@ -1,5 +1,7 @@
+# mkdir -p .cache data/raw secrets .streamlit                 first run on Linux: else Docker creates them as root
 # docker compose up -d                                       qdrant, phoenix, api, ui
 # docker compose run --rm api ledgerlens ingest AAPL MSFT NVDA TSLA AMZN GOOGL --years 2      fill Qdrant (first run)
+# docker compose restart api                                 the API loads the index once, at startup
 # UI http://localhost:8501 · API http://localhost:8000 · Phoenix http://localhost:6006 (API_PORT, UI_PORT, PHOENIX_PORT)
 # Keys come from .env (never baked into the image). The stack's index (chunk store + the Qdrant server) lives in
 # volumes of its own, separate from the host's embedded one; shared with the host: ./data/raw (downloaded filings)
@@ -53,7 +55,8 @@ services:
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health')"]
     depends_on:
-      api: {condition: service_healthy}
+      # started, not healthy: the API is unhealthy until something is ingested, and the UI says "API not ready"
+      api: {condition: service_started}
 
 volumes:
   data:

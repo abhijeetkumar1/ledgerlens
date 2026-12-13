@@ -88,9 +88,14 @@ A Streamlit client of the API, with two pages:
 
 ```bash
 cp .env.example .env        # OPENAI_API_KEY, SEC_USER_AGENT (or LLM_PROVIDER=stub)
+mkdir -p .cache data/raw secrets .streamlit   # first run on Linux: else Docker creates these mounts owned by root
 docker compose up -d        # qdrant, phoenix, api, ui
 docker compose run --rm api ledgerlens ingest AAPL MSFT NVDA TSLA AMZN GOOGL --years 2   # first run: fill Qdrant
+docker compose restart api  # the API loads the index once, at startup
 ```
+
+Until something is ingested the API container reports unhealthy and `/ready` says why; the UI starts anyway and shows
+"API not ready". The container runs as uid 1000: on Linux, the mounted `./.cache` and `./data/raw` must be writable by it.
 
 UI http://localhost:8501 · API http://localhost:8000 · Phoenix traces http://localhost:6006. One image (CPU-only
 PyTorch) runs the API, the UI and the CLI. The vectors live in the Qdrant server; `./data` (filings, traces, feedback)

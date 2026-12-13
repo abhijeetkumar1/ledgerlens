@@ -25,6 +25,7 @@ ENV PATH=/app/.venv/bin:$PATH \
 RUN mkdir -p /data /cache && chown app:app /data /cache
 USER app
 EXPOSE 8000 8501
+# /ready, not /health: /health answers as soon as the process is up, even when startup failed (e.g. nothing ingested yet)
 HEALTHCHECK --interval=15s --timeout=3s --start-period=120s \
-  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')" || exit 1
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready')" || exit 1
 CMD ["ledgerlens", "serve", "--host", "0.0.0.0", "--port", "8000"]
