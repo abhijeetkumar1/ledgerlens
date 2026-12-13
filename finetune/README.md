@@ -1,4 +1,4 @@
-# Open-model generator (Qwen2.5-7B): baseline, then SFT and DPO
+# Open-model generator (Qwen2.5-7B): zero-shot, next to gpt-4o-mini
 
 Only the answer generator changes: plans and passages are the recorded ones, so an open model and gpt-4o-mini answer
 from the SAME passages and are graded by the same judge and grounding check. The GPU work runs on Kaggle; everything
@@ -25,7 +25,6 @@ Self-test: grading gpt-4o-mini's own recorded answers through this script reprod
 
 ## Rules
 
-- test3 is spent; don't train or tune on any golden split. Fine-tuned models get a new held-out set (test4), written
-  before training.
-- Training data comes from companies that are not in the eval corpus.
-- SFT targets come from open models (OpenAI's terms restrict training competing models on its outputs).
+- test3 is spent; don't tune on any golden split. test4 (`eval/golden_test4.jsonl`) is held out: one run per model,
+  at the end.
+- Fine-tuning (SFT/DPO) was tried and dropped on 2026-12-13; this folder only compares open models zero-shot.

@@ -4,7 +4,7 @@ Input:  the dataset holding prompts.jsonl (finetune/export_prompts.py), attached
 Output: /kaggle/working/answers.jsonl  {"id", "answer", "input_tokens", "output_tokens", "seconds"}
 
 Greedy decoding (like the gpt-4o-mini eval run at temperature 0), fp16 split across both T4s. ADAPTER: a LoRA adapter
-(a Hugging Face repo or a /kaggle/input path) on top of MODEL, for the fine-tuned runs later; empty = the base model.
+(a Hugging Face repo or a /kaggle/input path) on top of MODEL, optional; empty = the base model.
 """
 import glob
 import json
