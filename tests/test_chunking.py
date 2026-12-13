@@ -91,6 +91,37 @@ def test_toc_rows_are_not_section_headings():
     assert [s["item"] for s in split_sections(text)] == ["Cover"]
 
 
+BODY = "The company reported results. " * 20  # > 200 characters: a section that is kept
+
+
+def test_statements_after_item_16_are_found_by_their_title():
+    # Item 8 only points elsewhere; the statements follow "Item 16. Form 10-K Summary" (NFLX, DIS, QCOM, F)
+    text = "\n".join(["Item 1. Business", BODY, "Item 7. Management's Discussion and Analysis", BODY,
+                      "Item 8. Financial Statements and Supplementary Data", "See Item 15.",
+                      "Item 16. Form 10-K Summary", "None.",
+                      "Report of Independent Registered Public Accounting Firm", BODY * 3,
+                      "CONSOLIDATED STATEMENTS OF OPERATIONS", "Revenues | 39,001 | 33,723", BODY * 2])
+    secs = split_sections(text)
+    assert [s["item"] for s in secs] == ["Item 1", "Item 7", "Item 8"]
+    assert "39,001" in secs[-1]["text"]
+
+
+def test_cross_reference_10k_gets_sections_from_titles():
+    # Item headings only in an index at the end (INTC, MCD); the body has the titles alone
+    text = "\n".join(["Annual report", BODY, "Management's Discussion and Analysis", BODY * 2, "Risk Factors", BODY,
+                      "Report of Independent Registered Public Accounting Firm", BODY * 3,
+                      "Item 1. | Business | Pages 1 - 20", "Item 7. | MD&A | Pages 21 - 40"])
+    assert [s["item"] for s in split_sections(text)] == ["Cover", "Item 7", "Item 1A", "Item 8"]
+
+
+def test_titles_are_not_headings_in_a_normally_laid_out_filing():
+    # the fallback only runs when a non-content section holds much of the text: here Item 7 does, so a "Risk Factors"
+    # subheading inside MD&A stays MD&A text (the eval filings must chunk exactly as before)
+    text = "\n".join(["Item 1A. Risk Factors", BODY, "Item 7. Management's Discussion and Analysis", BODY,
+                      "Risk Factors", BODY * 4, "Item 8. Financial Statements and Supplementary Data", BODY * 4])
+    assert [s["item"] for s in split_sections(text)] == ["Item 1A", "Item 7", "Item 8"]
+
+
 def test_layout_table_without_numbers_or_header_becomes_text():
     # bullets laid out in a grid: sentence-length cells, no numbers (two SHORT cells would read as column names)
     blocks = parse_blocks("⟦TABLE⟧\n• | Changes in global economic conditions could hurt demand for our products.\n"

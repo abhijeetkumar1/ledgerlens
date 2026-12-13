@@ -45,6 +45,22 @@ def test_short_names():
     assert short_name("", "XYZ") == "XYZ"
 
 
+def test_edgar_state_suffixes_are_dropped():
+    assert short_name("Costco Wholesale Corp /New", "COST") == "Costco Wholesale"
+    assert short_name("QUALCOMM INC/DE", "QCOM") == "Qualcomm"
+
+
+def test_tickers_that_are_words_match_only_in_capitals(tmp_path):
+    ws = Workspace(tmp_path)
+    ws.save_registry({str(i): {"ticker": t, "fiscal_year": 2025, "company": n} for i, (t, n) in enumerate(
+        [("COST", "Costco Wholesale Corp /New"), ("CAT", "CATERPILLAR INC"), ("F", "Ford Motor Co"),
+         ("MCD", "MCDONALDS CORP")])})
+    cat = Catalog.from_workspace(ws)
+    assert cat.mentioned("Why did Apple's cost of sales rise? The cat sat on Form F-1.") == []
+    assert cat.mentioned("Compare COST and CAT margins") == ["CAT", "COST"]
+    assert cat.mentioned("What were Ford's and McDonald's revenues? And Costco's?") == ["COST", "F", "MCD"]
+
+
 def test_catalog_order_names_and_years(catalog):
     # the rag-mastery companies first, in their prompt order; others after, alphabetically
     assert catalog.tickers == ["MSFT", "AMZN", "GOOGL"]

@@ -16,17 +16,28 @@ KNOWN = {  # ticker: (short name, aliases): the order is part of the planner pro
     "TSLA": ("Tesla", ["tesla", "tsla"]),
     "AMZN": ("Amazon", ["amazon", "amzn", "aws"]),
 }
+# Other companies: the short name, its first word when that is distinctive ("Ford Motor" -> "ford"), these brand names,
+# and the ticker written in capitals ("COST", never the word "cost"; one-letter tickers like F are not matched alone).
+BRANDS = {"DIS": ["disney"], "GOOGL": ["google"], "MCD": ["mcdonald", "mcdonald's"], "KO": ["coca-cola"],
+          "PG": ["p&g"], "JNJ": ["j&j"]}
+GENERIC_FIRST = {"advanced", "american", "first", "general", "home", "international", "national", "united", "walt"}
 _SUFFIX = re.compile(r"[,\s]+(inc|incorporated|corp|corporation|co|company|ltd|limited|plc|holdings?|group|sa|nv|ag)"
                      r"\.?$", re.IGNORECASE)
 
 
 def short_name(edgar_name: str, ticker: str) -> str:
     """'Alphabet Inc.' -> 'Alphabet', 'MICROSOFT CORP' -> 'Microsoft'."""
-    name = edgar_name.strip() or ticker
+    name = re.sub(r"\s*/[a-z]{2,3}$", "", edgar_name.strip(), flags=re.IGNORECASE) or ticker  # EDGAR's "/DE", "/NEW"
     while (stripped := _SUFFIX.sub("", name)) != name:
         name = stripped
     name = re.sub(r"\.com$", "", name, flags=re.IGNORECASE).strip(" ,")
     return name.title() if name.isupper() and len(name) > 4 else name
+
+
+def _aliases(ticker: str, name: str) -> list[str]:
+    words = name.lower().split()
+    first = [words[0]] if len(words) > 1 and len(words[0]) >= 4 and words[0] not in GENERIC_FIRST else []
+    return [name.lower(), *first, *BRANDS.get(ticker, [])]
 
 
 @dataclass(frozen=True)
@@ -52,7 +63,7 @@ class Catalog:
             names[e["ticker"]] = e.get("company", "")
         out = []
         for t, ys in years.items():
-            name, aliases = KNOWN.get(t) or (short_name(names[t], t), [t.lower(), short_name(names[t], t).lower()])
+            name, aliases = KNOWN.get(t) or (short_name(names[t], t), _aliases(t, short_name(names[t], t)))
             out.append(Company(t, name, tuple(sorted(ys)), tuple(dict.fromkeys(aliases))))
         return cls(out)
 
@@ -66,7 +77,9 @@ class Catalog:
     def mentioned(self, question: str) -> list[str]:
         """Tickers whose name, ticker or alias appears as a word in the question, in catalog order."""
         q = question.lower()
-        return [c.ticker for c in self.companies if any(re.search(rf"\b{re.escape(a)}\b", q) for a in c.aliases)]
+        return [c.ticker for c in self.companies
+                if any(re.search(rf"\b{re.escape(a)}\b", q) for a in c.aliases)
+                or (c.ticker not in KNOWN and len(c.ticker) > 1 and re.search(rf"\b{re.escape(c.ticker)}\b", question))]
 
     def filing_years(self, ticker: str | None, question: str) -> list[int]:
         """A 10-K for fiscal year X also reports X-1 (comparative column): year X is answered by the FY X and FY X+1
