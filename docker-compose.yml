@@ -34,6 +34,7 @@ services:
       - data:/data
       - ./data/raw:/data/raw
       - ./.cache:/cache
+      - ./secrets:/app/secrets:ro   # USERS_FILE=secrets/users.json in .env resolves here (WORKDIR /app)
     ports: ["${API_PORT:-8000}:8000"]
     depends_on:
       qdrant: {condition: service_healthy}
@@ -47,6 +48,7 @@ services:
       API_URL: http://api:8000
     volumes:
       - data:/data:ro        # the Operations page reads the traces, feedback and scores the API writes
+      - ./.streamlit:/app/.streamlit:ro   # UI_AUTH=google reads the [auth] section of .streamlit/secrets.toml
     ports: ["${UI_PORT:-8501}:8501"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health')"]
